@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Calendar, Loader2, Mail, X } from 'lucide-react';
+import { Calendar, Check, Loader2, Mail, X } from 'lucide-react';
 import { siWhatsapp } from 'simple-icons';
 import { useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -52,15 +52,20 @@ const FORM_STEPS: FormStep[] = [
   },
 ];
 
+const MIN_MESSAGE_WORDS = 10;
 const countWords = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
+const easeOutQuint = [0.22, 1, 0.36, 1] as const;
 
 const inputClass = (hasError: boolean) =>
   cn(
-    'w-full rounded-xl border bg-white px-4 py-4 text-body text-heading',
-    'placeholder:text-muted-foreground/50',
-    'transition-colors duration-150',
-    'focus:outline-none focus:border-heading focus:ring-[3px] focus:ring-heading/10',
-    hasError ? 'border-red-400 focus:border-red-400 focus:ring-red-400/15' : 'border-border',
+    'w-full rounded-xl bg-white px-4 py-3.5 text-body text-heading',
+    'shadow-[0_1px_2px_rgba(16,24,40,0.04)] ring-1 ring-inset',
+    'placeholder:text-muted-foreground/60',
+    'transition-[box-shadow,background-color] duration-150 ease-out',
+    'focus:outline-none focus:ring-2',
+    hasError
+      ? 'ring-destructive/70 focus:ring-destructive'
+      : 'ring-heading/[0.12] focus:ring-heading',
   );
 
 const WhatsAppIcon = ({ className }: { className?: string }) => (
@@ -84,26 +89,28 @@ const directChannels = [
   },
   {
     icon: Calendar,
-    tooltip: 'Book a free discovery call',
+    tooltip: 'Book a discovery call',
     href: CONTACT_DIRECT.calendar,
     external: true,
   },
 ] as const;
 
 const stepMotion = {
-  initial: { opacity: 0, y: 16 },
+  initial: { opacity: 0, y: 10 },
   animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -12 },
-  transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] as const },
+  exit: { opacity: 0, y: -8 },
+  transition: { duration: 0.2, ease: easeOutQuint },
 };
 
 const Contact = () => {
-  const ref = useRef(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const stepRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true, margin: '-80px' });
+  const isInView = useInView(ref, { once: true, amount: 0.1 });
   const [stepIndex, setStepIndex] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [shakeCount, setShakeCount] = useState(0);
   const [formData, setFormData] = useState<FormData>({
     name: '',
     email: '',
@@ -118,8 +125,8 @@ const Contact = () => {
 
   const currentStep = FORM_STEPS[stepIndex];
   const isLastStep = stepIndex === FORM_STEPS.length - 1;
-  const showProgress = formData.projectType.trim().length > 0;
   const progress = ((stepIndex + 1) / FORM_STEPS.length) * 100;
+  const messageWords = countWords(formData.message);
 
   useEffect(() => {
     const service = new URLSearchParams(location.search).get('service');
@@ -137,6 +144,16 @@ const Contact = () => {
     focusable?.focus({ preventScroll: true });
   }, [stepIndex, location.pathname]);
 
+  const keepHeaderVisibleOnStepChange = useCallback(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    // If the section top scrolled above the fixed 64px header on mobile/desktop, pull it back cleanly
+    if (rect.top < 64) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
   const validateEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   const validateStep = useCallback(
@@ -145,19 +162,21 @@ const Contact = () => {
 
       switch (field) {
         case 'name':
-          if (!value) return 'Name is required';
-          if (value.length < 2) return 'Name must be at least 2 characters';
+          if (!value) return 'Enter your name to continue.';
+          if (value.length < 2) return 'Name must be at least 2 characters.';
           return null;
         case 'email':
-          if (!value) return 'Email is required';
-          if (!validateEmail(value)) return 'Please enter a valid email';
+          if (!value) return 'Enter your email so we can reply.';
+          if (!validateEmail(value)) return 'Enter a valid email address (e.g. name@company.com).';
           return null;
         case 'projectType':
-          if (!value) return 'Please select a service to continue';
+          if (!value) return 'Choose a product type to continue.';
           return null;
         case 'message':
-          if (!value) return 'Tell us a bit about your project';
-          if (countWords(value) < 10) return 'Please write at least 10 words about your project';
+          if (!value) return 'Share a short summary of your project.';
+          if (countWords(value) < MIN_MESSAGE_WORDS) {
+            return `Write at least ${MIN_MESSAGE_WORDS} words so we can prepare properly.`;
+          }
           return null;
         case 'existingWebsite':
           return null;
@@ -171,6 +190,11 @@ const Contact = () => {
   const handleChange = (field: keyof FormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (stepError) setStepError(null);
+  };
+
+  const triggerStepError = (message: string) => {
+    setStepError(message);
+    setShakeCount((count) => count + 1);
   };
 
   const resetForm = () => {
@@ -191,6 +215,7 @@ const Contact = () => {
     if (stepIndex < FORM_STEPS.length - 1) {
       setStepIndex((i) => i + 1);
       setStepError(null);
+      requestAnimationFrame(keepHeaderVisibleOnStepChange);
     }
   };
 
@@ -198,13 +223,14 @@ const Contact = () => {
     if (stepIndex > 0) {
       setStepIndex((i) => i - 1);
       setStepError(null);
+      requestAnimationFrame(keepHeaderVisibleOnStepChange);
     }
   };
 
   const handleContinue = () => {
     const error = validateStep(currentStep.field);
     if (error) {
-      setStepError(error);
+      triggerStepError(error);
       return;
     }
     goNext();
@@ -218,7 +244,8 @@ const Contact = () => {
       const error = validateStep(step.field);
       if (error) {
         setStepIndex(FORM_STEPS.indexOf(step));
-        setStepError(error);
+        triggerStepError(error);
+        requestAnimationFrame(keepHeaderVisibleOnStepChange);
         return;
       }
     }
@@ -236,14 +263,14 @@ const Contact = () => {
       try {
         result = await response.json();
       } catch {
-        result = { success: false, message: 'Something went wrong on our end. Please try again later.' };
+        result = { success: false, message: "We couldn't submit your inquiry right now. Your answers are saved below. Please try again." };
       }
 
       if (!response.ok || !result?.success) {
         const serverMessage =
           typeof result?.message === 'string' && result.message.trim()
             ? result.message.trim()
-            : 'Something went wrong on our end. Please try again later.';
+            : "We couldn't submit your inquiry right now. Your answers are saved below. Please try again.";
         setSubmissionError(serverMessage);
         toast.error(serverMessage);
         return;
@@ -251,9 +278,10 @@ const Contact = () => {
 
       setSubmitted(true);
       resetForm();
+      requestAnimationFrame(keepHeaderVisibleOnStepChange);
     } catch (error) {
       console.error('Submission failed:', error);
-      const message = "We couldn't send your message. Please check your connection and try again.";
+      const message = "We couldn't send your message. Check your connection; your answers are still saved here.";
       setSubmissionError(message);
       toast.error(message);
     } finally {
@@ -283,6 +311,7 @@ const Contact = () => {
   const renderStepField = () => {
     const field = currentStep.field;
     const hasError = Boolean(stepError);
+    const errorId = hasError ? `contact-error-${field}` : undefined;
 
     switch (field) {
       case 'name':
@@ -291,12 +320,14 @@ const Contact = () => {
             type="text"
             id="name"
             name="name"
-            placeholder="Jane Smith"
+            placeholder="Abebe Bekele"
             value={formData.name}
             onChange={(e) => handleChange('name', e.target.value)}
             onKeyDown={handleStepKeyDown}
             className={inputClass(hasError)}
             autoComplete="name"
+            aria-invalid={hasError}
+            aria-describedby={errorId}
           />
         );
       case 'email':
@@ -305,12 +336,14 @@ const Contact = () => {
             type="email"
             id="email"
             name="email"
-            placeholder="jane@company.com"
+            placeholder="you@company.com"
             value={formData.email}
             onChange={(e) => handleChange('email', e.target.value)}
             onKeyDown={handleStepKeyDown}
             className={inputClass(hasError)}
             autoComplete="email"
+            aria-invalid={hasError}
+            aria-describedby={errorId}
           />
         );
       case 'projectType':
@@ -330,14 +363,17 @@ const Contact = () => {
                     setStepError(null);
                   }}
                   className={cn(
-                    'w-full rounded-xl border px-4 py-4 text-left text-body transition-colors duration-150',
-                    'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-heading/10',
+                    'flex w-full items-center justify-between rounded-xl px-4 py-3.5 text-left text-body transition-all duration-150 ease-out active:scale-[0.99]',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-section-alt',
                     selected
-                      ? 'border-heading bg-muted font-medium text-heading'
-                      : 'border-border bg-white text-heading hover:border-heading/25 hover:bg-muted/30',
+                      ? 'bg-white font-medium text-heading ring-2 ring-inset ring-primary shadow-[0_1px_2px_rgba(16,24,40,0.06)]'
+                      : 'bg-white/80 text-heading ring-1 ring-inset ring-heading/[0.09] hover:bg-white hover:ring-heading/[0.18]',
                   )}
                 >
-                  {option.label}
+                  <span>{option.label}</span>
+                  {selected && (
+                    <Check className="h-4 w-4 shrink-0 text-primary" strokeWidth={2} aria-hidden />
+                  )}
                 </button>
               );
             })}
@@ -345,16 +381,26 @@ const Contact = () => {
         );
       case 'message':
         return (
-          <textarea
-            id="message"
-            name="message"
-            rows={6}
-            placeholder="What are you building? What problem are you solving? A few sentences helps us prepare."
-            value={formData.message}
-            onChange={(e) => handleChange('message', e.target.value)}
-            onKeyDown={handleStepKeyDown}
-            className={cn(inputClass(hasError), 'resize-none leading-relaxed')}
-          />
+          <div className="space-y-2">
+            <textarea
+              id="message"
+              name="message"
+              rows={5}
+              placeholder="What are you building and what problem does it solve? A few sentences helps us prepare."
+              value={formData.message}
+              onChange={(e) => handleChange('message', e.target.value)}
+              onKeyDown={handleStepKeyDown}
+              className={cn(inputClass(hasError), 'resize-none leading-relaxed')}
+              aria-invalid={hasError}
+              aria-describedby={errorId}
+            />
+            <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+              <span>Press Cmd/Ctrl + Enter to continue</span>
+              <span className={messageWords >= MIN_MESSAGE_WORDS ? 'text-heading/70' : undefined}>
+                {messageWords} / {MIN_MESSAGE_WORDS} words min
+              </span>
+            </div>
+          </div>
         );
       case 'existingWebsite':
         return (
@@ -362,7 +408,7 @@ const Contact = () => {
             type="url"
             id="existingWebsite"
             name="existingWebsite"
-            placeholder="https://"
+            placeholder="https://yourcompany.com"
             value={formData.existingWebsite}
             onChange={(e) => handleChange('existingWebsite', e.target.value)}
             onKeyDown={handleStepKeyDown}
@@ -376,225 +422,231 @@ const Contact = () => {
 
   const DirectContactIcons = ({ className }: { className?: string }) => (
     <div className={cn('flex flex-col items-center gap-4', className)}>
-      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
         Or reach us via
       </p>
       <ul className="flex items-center justify-center gap-3">
-        {directChannels.map((channel) => {
-          return (
-            <li
-              key={channel.tooltip}
-              className="relative overflow-visible [&:hover_[data-contact-label]]:opacity-100 [&:focus-within_[data-contact-label]]:opacity-100"
+        {directChannels.map((channel) => (
+          <li key={channel.tooltip} className="group relative overflow-visible">
+            <a
+              href={channel.href}
+              {...(channel.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              aria-label={channel.tooltip}
+              className={cn(
+                'inline-flex size-12 items-center justify-center rounded-xl bg-white text-heading',
+                'ring-1 ring-inset ring-heading/[0.10] shadow-[0_1px_2px_rgba(16,24,40,0.04)]',
+                'transition-all duration-150 ease-out hover:ring-heading/[0.22] active:scale-[0.96]',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-section-alt',
+              )}
             >
-              <a
-                href={channel.href}
-                {...(channel.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                aria-label={channel.tooltip}
-                className={cn(
-                  'inline-flex size-12 items-center justify-center rounded-xl border border-border bg-white',
-                  'text-heading transition-colors duration-150 hover:border-heading/25 hover:bg-muted/40',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heading/15 focus-visible:ring-offset-2',
-                )}
-              >
-                {channel.icon === WhatsAppIcon ? (
-                  <WhatsAppIcon className="size-5" />
-                ) : (
-                  (() => {
-                    const LucideIcon = channel.icon as typeof Mail;
-                    return <LucideIcon className="size-5" strokeWidth={1.75} aria-hidden />;
-                  })()
-                )}
-              </a>
-              <span
-                data-contact-label
-                role="tooltip"
-                className="pointer-events-none absolute left-1/2 top-[calc(100%+6px)] z-50 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#101828] px-2.5 py-1 text-xs font-medium text-white opacity-0 shadow-md transition-opacity duration-150"
-              >
-                {channel.tooltip}
-              </span>
-            </li>
-          );
-        })}
+              {channel.icon === WhatsAppIcon ? (
+                <WhatsAppIcon className="size-5" />
+              ) : (
+                (() => {
+                  const LucideIcon = channel.icon as typeof Mail;
+                  return <LucideIcon className="size-5" strokeWidth={1.5} aria-hidden />;
+                })()
+              )}
+            </a>
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] z-50 -translate-x-1/2 origin-top scale-95 whitespace-nowrap rounded-md bg-heading px-2.5 py-1 text-xs font-medium text-white opacity-0 shadow-lg transition-all duration-150 ease-out group-hover:scale-100 group-hover:opacity-100 group-focus-within:scale-100 group-focus-within:opacity-100"
+            >
+              {channel.tooltip}
+            </span>
+          </li>
+        ))}
       </ul>
     </div>
   );
 
   return (
-    <section id="contact" className="relative bg-background section-padding">
-      <div ref={ref} className="container mx-auto px-6">
+    <section
+      ref={sectionRef}
+      id="contact"
+      className="relative bg-section-alt border-t border-heading/[0.06] section-padding scroll-mt-16"
+    >
+      <div ref={ref} className="container mx-auto px-6 max-w-6xl">
         <div className="mx-auto max-w-xl text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
+          <motion.header
+            initial={{ opacity: 0, y: 10 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: 0.28, ease: easeOutQuint }}
             className="section-header"
           >
             <h2 className="section-title text-h3 sm:text-h2">
-              {stepIndex === 0 ? 'What type of product do you need?' : 'Get in touch'}
+              {stepIndex === 0 ? 'Start a project' : 'Get in touch'}
             </h2>
-            <p className="section-lead mt-4">
+            <p className="section-lead mx-auto">
               {stepIndex === 0
-                ? 'Choose the option that best matches what you have in mind.'
-                : 'A few more details and we’ll take it from here.'}
+                ? 'Choose what best matches what you are building.'
+                : 'A few short details and we will take it from here.'}
             </p>
-          </motion.div>
+          </motion.header>
 
           {submitted ? (
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="rounded-xl border border-border bg-white p-8 md:p-12 text-left"
+              initial={{ opacity: 0, y: 8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.22, ease: easeOutQuint }}
+              className="surface-card p-8 md:p-10 text-left"
               aria-live="polite"
               role="status"
             >
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary mb-5">
+                <Check className="h-5 w-5" strokeWidth={2} aria-hidden />
+              </span>
               <h3 className="text-h4 font-display font-bold text-heading">Inquiry received</h3>
-              <p className="mt-4 text-body text-muted-foreground">
-                Thanks for reaching out. We&apos;ll review your message and get back to you within one business day.
+              <p className="mt-3 text-body text-muted-foreground leading-relaxed">
+                Thanks for reaching out. We&apos;ll review your details and reply within one business day.
               </p>
               <button
                 type="button"
                 onClick={() => setSubmitted(false)}
-                className="mt-8 text-body font-medium text-heading transition-colors hover:text-heading/70"
+                className="mt-6 text-action"
               >
                 Send another inquiry
               </button>
             </motion.div>
           ) : (
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.5, delay: 0.08 }}
+              transition={{ duration: 0.28, delay: 0.04, ease: easeOutQuint }}
               className="text-left"
             >
-                  {showProgress && (
-                    <div className="mb-8">
-                      <div className="mb-2 flex items-center justify-between text-body text-muted-foreground">
-                        <span>
-                          Step {stepIndex + 1} of {FORM_STEPS.length}
-                        </span>
-                        <span>{Math.round(progress)}%</span>
-                      </div>
-                      <div className="h-1 overflow-hidden rounded-full bg-border">
-                        <motion.div
-                          className="h-full rounded-full bg-heading"
-                          initial={false}
-                          animate={{ width: `${progress}%` }}
-                          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {submissionError && (
-                    <div
-                      className="mb-8 flex items-start gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-4 text-body text-red-700"
-                      role="alert"
-                      aria-live="polite"
-                    >
-                      <p className="flex-1">{submissionError}</p>
-                      <button
-                        type="button"
-                        onClick={() => setSubmissionError(null)}
-                        className="shrink-0 rounded p-1 hover:bg-red-100"
-                        aria-label="Dismiss"
-                      >
-                        <X className="size-4" />
-                      </button>
-                    </div>
-                  )}
-
-                  <input
-                    type="text"
-                    name="_hp"
-                    value={formData._hp}
-                    onChange={(e) => handleChange('_hp', e.target.value)}
-                    tabIndex={-1}
-                    autoComplete="off"
-                    className="hidden"
-                    aria-hidden
+              {/* Reserved progress slot eliminates vertical layout shift when selecting an option on step 1 */}
+              <div className="mb-6">
+                <div className="mb-2 flex items-center justify-between text-xs font-medium text-muted-foreground tabular-nums">
+                  <span>
+                    Step {stepIndex + 1} of {FORM_STEPS.length}
+                  </span>
+                  <span>{Math.round(progress)}%</span>
+                </div>
+                <div className="h-1 overflow-hidden rounded-full bg-heading/[0.08]">
+                  <motion.div
+                    className="h-full rounded-full bg-heading"
+                    initial={false}
+                    animate={{ width: `${progress}%` }}
+                    transition={{ duration: 0.25, ease: easeOutQuint }}
                   />
+                </div>
+              </div>
 
-                  <div className="min-h-0">
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={currentStep.field}
-                        ref={stepRef}
-                        {...stepMotion}
-                        className="space-y-4"
-                      >
-                        <div>
-                          {stepIndex > 0 && (
-                            <h3 className="font-sans text-lead font-semibold text-heading">
-                              {currentStep.question}
-                              {!currentStep.required && (
-                                <span className="ml-2 text-body font-normal text-muted-foreground/60">
-                                  (optional)
-                                </span>
-                              )}
-                            </h3>
-                          )}
-                        </div>
-
-                        <div>{renderStepField()}</div>
-
-                        {stepError && (
-                          <p className="text-body text-red-500" role="alert">
-                            {stepError}
-                          </p>
-                        )}
-                      </motion.div>
-                    </AnimatePresence>
-                  </div>
-
-                  {/* Navigation */}
-                  <div className="mt-8 flex flex-wrap items-center justify-center gap-4 sm:justify-start">
-                    {stepIndex > 0 && (
-                      <button
-                        type="button"
-                        onClick={goBack}
-                        disabled={isSubmitting}
-                        className={cn(
-                          'inline-flex items-center gap-2 min-h-12 rounded-xl border border-border bg-white px-6',
-                          'text-body font-medium text-heading transition-colors hover:bg-muted/40',
-                          'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-heading/10',
-                          isSubmitting && 'pointer-events-none opacity-50',
-                        )}
-                      >
-                        <ArrowLeft className="size-4" aria-hidden />
-                        Back
-                      </button>
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-4 sm:ml-auto">
-                      <button
-                        type="button"
-                        onClick={isLastStep ? () => void handleSubmit() : handleContinue}
-                        disabled={isSubmitting}
-                        className={cn(
-                          'btn-primary gap-2 px-8',
-                          isSubmitting && 'cursor-not-allowed opacity-70',
-                        )}
-                      >
-                        {isSubmitting ? (
-                          <>
-                            <Loader2 className="size-4 animate-spin" aria-hidden />
-                            Sending…
-                          </>
-                        ) : isLastStep ? (
-                          'Send inquiry'
-                        ) : (
-                          <>
-                            Continue
-                            <ArrowRight className="size-4" aria-hidden />
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </motion.div>
+              {submissionError && (
+                <div
+                  className="mb-6 flex items-start gap-3 rounded-xl bg-destructive/[0.08] px-4 py-3.5 text-sm text-destructive ring-1 ring-inset ring-destructive/20"
+                  role="alert"
+                  aria-live="polite"
+                >
+                  <p className="flex-1 leading-relaxed">{submissionError}</p>
+                  <button
+                    type="button"
+                    onClick={() => setSubmissionError(null)}
+                    className="shrink-0 rounded-md p-1 transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
+                    aria-label="Dismiss error"
+                  >
+                    <X className="size-4" strokeWidth={1.75} />
+                  </button>
+                </div>
               )}
 
-          <DirectContactIcons className="mt-16" />
+              <input
+                type="text"
+                name="_hp"
+                value={formData._hp}
+                onChange={(e) => handleChange('_hp', e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                className="hidden"
+                aria-hidden
+              />
+
+              <div className="min-h-0">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={currentStep.field}
+                    ref={stepRef}
+                    {...stepMotion}
+                    className="space-y-3"
+                  >
+                    <motion.div
+                      key={`shake-${shakeCount}`}
+                      animate={shakeCount > 0 && stepError ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
+                      transition={{ duration: 0.28, ease: easeOutQuint }}
+                      className="space-y-3"
+                    >
+                      <label
+                        htmlFor={currentStep.field === 'projectType' ? undefined : currentStep.field}
+                        className="block font-sans text-base font-semibold text-heading"
+                      >
+                        {currentStep.question}
+                        {!currentStep.required && (
+                          <span className="ml-2 text-sm font-normal text-muted-foreground">
+                            (optional)
+                          </span>
+                        )}
+                      </label>
+
+                      <div>{renderStepField()}</div>
+
+                      {stepError && (
+                        <p
+                          id={`contact-error-${currentStep.field}`}
+                          className="text-sm font-medium text-destructive"
+                          role="alert"
+                        >
+                          {stepError}
+                        </p>
+                      )}
+                    </motion.div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              <div className="mt-7 flex items-center justify-between gap-4">
+                {stepIndex > 0 ? (
+                  <button
+                    type="button"
+                    onClick={goBack}
+                    disabled={isSubmitting}
+                    className={cn(
+                      'inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-heading active:scale-[0.97]',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-section-alt',
+                      isSubmitting && 'pointer-events-none opacity-50',
+                    )}
+                  >
+                    Back
+                  </button>
+                ) : (
+                  <span aria-hidden />
+                )}
+
+                <button
+                  type="button"
+                  onClick={isLastStep ? () => void handleSubmit() : handleContinue}
+                  disabled={isSubmitting}
+                  className={cn(
+                    'btn-primary gap-2 px-7',
+                    isSubmitting && 'cursor-not-allowed opacity-70',
+                  )}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" aria-hidden />
+                      Sending…
+                    </>
+                  ) : isLastStep ? (
+                    'Send inquiry'
+                  ) : (
+                    'Continue'
+                  )}
+                </button>
+              </div>
+            </motion.div>
+          )}
+
+          <DirectContactIcons className="mt-14 pt-10 border-t border-heading/[0.08]" />
         </div>
       </div>
     </section>

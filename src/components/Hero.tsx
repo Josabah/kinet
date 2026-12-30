@@ -1,6 +1,8 @@
-import { Link, useLocation } from "react-router-dom";
-import { motion } from "framer-motion";
-import { scrollToPath } from "@/lib/sectionNavigation";
+import { Link, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { scrollToPath } from '@/lib/sectionNavigation';
+
+const easeOutQuint = [0.22, 1, 0.36, 1] as const;
 
 const Hero = () => {
   const { pathname } = useLocation();
@@ -8,84 +10,54 @@ const Hero = () => {
   return (
     <section
       id="hero"
-      className="relative overflow-hidden flex items-center min-h-dvh pt-24 pb-8"
+      className="relative overflow-hidden bg-background pt-28 pb-12 sm:pt-32 sm:pb-14 md:pt-40 md:pb-16"
     >
       <div className="hero-field" aria-hidden="true" />
-      <div className="container mx-auto px-6 relative z-10 w-full">
-        <div className="relative flex min-h-[calc(100dvh-8rem)] items-start justify-center pt-8 -translate-y-0 md:items-center md:pt-0 md:-translate-y-6">
-          <div className="hero-copy relative z-10 mx-auto max-w-2xl text-center">
-            <motion.h1
-              initial={{
-                opacity: 0,
-                y: 16,
-              }}
-              animate={{
-                opacity: 1,
-                y: 0,
-              }}
-              transition={{
-                duration: 0.7,
-                delay: 0.1,
-                ease: [0.16, 1, 0.3, 1],
-              }}
-              className="text-h3 sm:text-h2 md:text-h1 font-display font-bold text-heading mb-4 md:mb-6"
-            >
-              Products
-              <br />
-              <span className="sm:whitespace-nowrap">Founders Rely On</span>
-            </motion.h1>
+      <div className="container mx-auto px-6 relative z-10 max-w-6xl">
+        <div className="mx-auto max-w-2xl text-center">
+          <motion.h1
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, ease: easeOutQuint }}
+            className="text-[2.25rem] sm:text-h2 md:text-h1 font-display font-bold text-heading tracking-[-0.03em] leading-[1.04]"
+          >
+            Products
+            <br />
+            <span className="sm:whitespace-nowrap">Founders Rely On</span>
+          </motion.h1>
 
-            <motion.p
-              initial={{
-                opacity: 0,
-                y: 16,
-              }}
-              animate={{
-                opacity: 1,
-                y: 0,
-              }}
-              transition={{
-                duration: 0.7,
-                delay: 0.2,
-                ease: [0.16, 1, 0.3, 1],
-              }}
-              className="text-lead text-muted-foreground max-w-hero mx-auto mb-8 md:mb-12"
-            >
-              Design and engineering for founders building software products that matter.
-            </motion.p>
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, delay: 0.05, ease: easeOutQuint }}
+            className="mt-5 md:mt-6 text-body sm:text-lead text-muted-foreground max-w-[46ch] mx-auto leading-relaxed"
+          >
+            Web, mobile, backend, and AI products engineered to hold up under real users and real revenue.
+          </motion.p>
 
-            <motion.div
-              initial={{
-                opacity: 0,
-                y: 16,
+          {/* 2x gap above hero CTA so headline descenders and paragraph breathe */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, delay: 0.1, ease: easeOutQuint }}
+            className="mt-10 md:mt-12 flex justify-center"
+          >
+            <Link
+              to="/contact"
+              onClick={() => {
+                if (pathname === '/contact') {
+                  scrollToPath('/contact');
+                }
               }}
-              animate={{
-                opacity: 1,
-                y: 0,
-              }}
-              transition={{
-                duration: 0.7,
-                delay: 0.3,
-                ease: [0.16, 1, 0.3, 1],
-              }}
-              className="flex justify-center"
+              className="btn-primary w-full max-w-xs sm:w-auto sm:min-w-[240px] px-8"
             >
-              <Link
-                to="/contact"
-                onClick={() => {
-                  if (pathname === '/contact') {
-                    scrollToPath('/contact');
-                  }
-                }}
-                className="btn-primary btn-shimmer w-full max-w-sm px-8 md:w-auto md:min-w-[280px]"
-              >
-                Discuss your product
-              </Link>
-            </motion.div>
-          </div>
+              Discuss your product
+            </Link>
+          </motion.div>
         </div>
       </div>
     </section>
   );
 };
+
 export default Hero;

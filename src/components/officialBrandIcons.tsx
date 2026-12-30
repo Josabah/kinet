@@ -1,9 +1,10 @@
 import { useId } from 'react';
+import { Webhook, Workflow } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type BrandIconProps = { className?: string };
 
-/** Stripe app icon — purple squircle with white slanted mark */
+/** Stripe app icon: purple squircle with white slanted mark */
 export const StripeIcon = ({ className }: BrandIconProps) => (
   <svg viewBox="0 0 24 24" className={className} aria-hidden xmlns="http://www.w3.org/2000/svg">
     <rect width="24" height="24" rx="5.5" fill="#635BFF" />
@@ -14,63 +15,14 @@ export const StripeIcon = ({ className }: BrandIconProps) => (
   </svg>
 );
 
-/** REST API — cloud + gear mark */
+/** REST API: crisp vector mark matching icon strip stroke weight */
 export const RestApiIcon = ({ className }: BrandIconProps) => (
-  <img
-    src="/icons/rest-api.png"
-    alt=""
-    className={cn(className, 'object-contain')}
-    aria-hidden
-    draggable={false}
-  />
+  <Webhook className={cn(className, 'text-heading/80')} strokeWidth={1.5} aria-hidden />
 );
 
-/** CI/CD — interlocking infinity loops with CI / CD labels (monochrome, thin stroke) */
+/** CI/CD: crisp vector mark matching icon strip stroke weight */
 export const CiCdIcon = ({ className }: BrandIconProps) => (
-  <svg viewBox="0 0 24 24" className={className} aria-hidden xmlns="http://www.w3.org/2000/svg">
-    {/* Left loop — CI */}
-    <path
-      d="M 12 12 C 12 5.1, 3.9 5.1, 3.9 12 C 3.9 18.9, 12 18.9, 12 12"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-
-    {/* Right loop — CD */}
-    <path
-      d="M 12 12 C 12 18.9, 20.1 18.9, 20.1 12 C 20.1 5.1, 12 5.1, 12 12"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-
-    <text
-      x="8.05"
-      y="12.45"
-      textAnchor="middle"
-      fontSize="3"
-      fontWeight="600"
-      fill="currentColor"
-      fontFamily="system-ui, -apple-system, sans-serif"
-    >
-      CI
-    </text>
-    <text
-      x="15.95"
-      y="12.45"
-      textAnchor="middle"
-      fontSize="3"
-      fontWeight="600"
-      fill="currentColor"
-      fontFamily="system-ui, -apple-system, sans-serif"
-    >
-      CD
-    </text>
-  </svg>
+  <Workflow className={cn(className, 'text-heading/80')} strokeWidth={1.5} aria-hidden />
 );
 
 export const CloudflareIcon = ({ className }: BrandIconProps) => (
@@ -90,7 +42,7 @@ export const CloudflareIcon = ({ className }: BrandIconProps) => (
   </svg>
 );
 
-/** Google Play colorful triangle — play.google.com brand mark */
+/** Google Play colorful triangle, play.google.com brand mark */
 export const GooglePlayIcon = ({ className }: BrandIconProps) => (
   <svg viewBox="30 336.7 120.9 129.2" className={className} aria-hidden xmlns="http://www.w3.org/2000/svg">
     <path
@@ -112,7 +64,7 @@ export const GooglePlayIcon = ({ className }: BrandIconProps) => (
   </svg>
 );
 
-/** App Store blue icon — Apple App Store (iOS) marketing asset */
+/** App Store blue icon, Apple App Store (iOS) marketing asset */
 export const AppStoreIcon = ({ className }: BrandIconProps) => {
   const gradientId = useId();
 

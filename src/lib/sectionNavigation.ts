@@ -54,7 +54,7 @@ export function scrollToPath(pathname: string): boolean {
   return true;
 }
 
-/** Reset scroll on navigation — section jump on homepage routes, top elsewhere. */
+/** Reset scroll on navigation: section jump on homepage routes, top elsewhere. */
 export function resetScrollForPath(pathname: string) {
   if (!scrollToPath(pathname)) {
     scrollGeneration += 1;

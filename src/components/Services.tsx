@@ -1,193 +1,59 @@
-import { useEffect, useRef, useState, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useInView } from 'framer-motion';
 import { TechPillRow, TechStackRow } from '@/components/capabilityTechIcons';
+import { useAutoAdvanceTabs } from '@/hooks/useAutoAdvanceTabs';
 import { cn } from '@/lib/utils';
-
-const ACCENT = '#2f39ba';
-const INK = '#101828';
-const MUTED = '#98A2B3';
-const LINE = '#E4E7EC';
-const FILL = '#F9FAFB';
 
 type Service = {
   id: string;
   label: string;
   title: string;
   description: string;
+  proof: string;
   technologies: string[];
   pillTechnologies?: string[];
   usePills?: boolean;
-  illustration: ReactNode;
+  visual: ReactNode;
 };
 
-const transition = { duration: 0.2, ease: 'easeOut' as const };
+const easeOutQuint = [0.22, 1, 0.36, 1] as const;
 
-const contentMotion = {
-  initial: { opacity: 0, y: 8 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: 8 },
-  transition,
-};
-
-const WebIllustration = () => (
-  <svg viewBox="0 0 480 320" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto" aria-hidden>
-    <rect x="24" y="20" width="432" height="280" rx="12" stroke={LINE} strokeWidth="1.5" fill="#fff" />
-    <rect x="24" y="20" width="432" height="36" rx="12" fill={FILL} />
-    <line x1="24" y1="56" x2="456" y2="56" stroke={LINE} />
-    <circle cx="44" cy="38" r="4" fill={MUTED} opacity="0.5" />
-    <circle cx="58" cy="38" r="4" fill={MUTED} opacity="0.5" />
-    <circle cx="72" cy="38" r="4" fill={MUTED} opacity="0.5" />
-    <rect x="40" y="72" width="88" height="212" rx="6" fill={FILL} stroke={LINE} />
-    <rect x="48" y="88" width="56" height="6" rx="3" fill={LINE} />
-    <rect x="48" y="104" width="48" height="6" rx="3" fill={ACCENT} opacity="0.35" />
-    <rect x="48" y="120" width="52" height="6" rx="3" fill={LINE} />
-    <rect x="48" y="136" width="44" height="6" rx="3" fill={LINE} />
-    <rect x="140" y="72" width="296" height="32" rx="6" fill={FILL} stroke={LINE} />
-    <rect x="152" y="84" width="80" height="8" rx="4" fill={INK} opacity="0.12" />
-    <rect x="140" y="116" width="140" height="80" rx="8" fill={FILL} stroke={LINE} />
-    <rect x="152" y="132" width="48" height="6" rx="3" fill={INK} opacity="0.15" />
-    <path d="M152 156 L220 148 L268 162 L220 172 Z" stroke={ACCENT} strokeWidth="2" fill={ACCENT} fillOpacity="0.08" />
-    <rect x="292" y="116" width="144" height="80" rx="8" fill={FILL} stroke={LINE} />
-    <rect x="304" y="132" width="56" height="6" rx="3" fill={INK} opacity="0.15" />
-    <rect x="304" y="148" width="112" height="32" rx="4" fill={ACCENT} opacity="0.12" />
-    <rect x="140" y="208" width="296" height="76" rx="8" fill={FILL} stroke={LINE} />
-    <rect x="152" y="224" width="64" height="6" rx="3" fill={INK} opacity="0.15" />
-    <rect x="152" y="240" width="268" height="8" rx="4" fill={LINE} />
-    <rect x="152" y="256" width="220" height="8" rx="4" fill={LINE} />
-    <rect x="152" y="272" width="180" height="8" rx="4" fill={LINE} />
-  </svg>
+const PosterFrame = ({ src, alt, caption }: { src: string; alt: string; caption: string }) => (
+  <figure className="surface-card p-2.5 w-full">
+    <div className="surface-card-inner overflow-hidden bg-muted/40 aspect-[16/9]">
+      <img
+        src={src}
+        alt={alt}
+        className="block h-full w-full object-cover object-center"
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+    <figcaption className="px-2 pt-3 pb-1 text-xs text-muted-foreground">
+      {caption}
+    </figcaption>
+  </figure>
 );
 
-const MobileIllustration = () => (
-  <svg viewBox="0 0 480 320" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto" aria-hidden>
-    <rect x="168" y="16" width="144" height="288" rx="24" stroke={INK} strokeWidth="1.5" fill="#fff" />
-    <rect x="208" y="32" width="64" height="8" rx="4" fill={FILL} stroke={LINE} />
-    <rect x="184" y="56" width="112" height="6" rx="3" fill={INK} opacity="0.12" />
-    <rect x="184" y="76" width="72" height="6" rx="3" fill={MUTED} opacity="0.4" />
-    <rect x="184" y="100" width="112" height="64" rx="10" fill={FILL} stroke={LINE} />
-    <circle cx="212" cy="124" r="12" fill={ACCENT} fillOpacity="0.15" stroke={ACCENT} strokeWidth="1.5" />
-    <rect x="232" y="116" width="52" height="6" rx="3" fill={INK} opacity="0.15" />
-    <rect x="232" y="128" width="40" height="5" rx="2.5" fill={LINE} />
-    <rect x="184" y="176" width="112" height="48" rx="10" fill={FILL} stroke={LINE} />
-    <rect x="196" y="190" width="48" height="5" rx="2.5" fill={INK} opacity="0.12" />
-    <rect x="196" y="202" width="72" height="5" rx="2.5" fill={LINE} />
-    <rect x="184" y="236" width="112" height="48" rx="10" fill={FILL} stroke={LINE} />
-    <rect x="196" y="250" width="56" height="5" rx="2.5" fill={INK} opacity="0.12" />
-    <rect x="196" y="262" width="64" height="5" rx="2.5" fill={LINE} />
-    <rect x="200" y="292" width="80" height="4" rx="2" fill={LINE} />
-  </svg>
-);
-
-const BackendIllustration = () => (
-  <svg viewBox="0 0 480 320" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto" aria-hidden>
-    {[
-      { x: 32, label: 'Client' },
-      { x: 148, label: 'API' },
-      { x: 264, label: 'Services' },
-      { x: 368, label: 'Database' },
-    ].map((node, i) => (
-      <g key={node.label}>
-        <rect x={node.x} y="120" width="96" height="80" rx="10" fill="#fff" stroke={i === 1 ? ACCENT : LINE} strokeWidth={i === 1 ? 2 : 1.5} />
-        <rect x={node.x + 16} y="144" width="64" height="6" rx="3" fill={i === 1 ? ACCENT : INK} fillOpacity={i === 1 ? 0.25 : 0.12} />
-        <rect x={node.x + 16} y="158" width="48" height="5" rx="2.5" fill={LINE} />
-        <rect x={node.x + 16} y="170" width="56" height="5" rx="2.5" fill={LINE} />
-        <text x={node.x + 48} y="108" textAnchor="middle" fill={MUTED} fontSize="11" fontFamily="system-ui, sans-serif">
-          {node.label}
-        </text>
-        {i < 3 && (
-          <>
-            <line x1={node.x + 96} y1="160" x2={node.x + 112} y2="160" stroke={LINE} strokeWidth="1.5" />
-            <path d={`M${node.x + 108} 156 L${node.x + 116} 160 L${node.x + 108} 164`} fill={MUTED} />
-          </>
-        )}
-      </g>
-    ))}
-    <rect x="80" y="228" width="320" height="48" rx="8" fill={FILL} stroke={LINE} strokeDasharray="4 4" />
-    <text x="240" y="256" textAnchor="middle" fill={MUTED} fontSize="11" fontFamily="system-ui, sans-serif">
-      Stable under growth
-    </text>
-  </svg>
-);
-
-const AIIllustration = () => (
-  <svg viewBox="0 0 480 320" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto" aria-hidden>
-    {[
-      { x: 40, label: 'User' },
-      { x: 148, label: 'AI' },
-      { x: 256, label: 'Knowledge' },
-      { x: 364, label: 'Action' },
-    ].map((node, i) => (
-      <g key={node.label}>
-        <rect
-          x={node.x}
-          y="130"
-          width={i === 1 ? 88 : 80}
-          height="72"
-          rx="10"
-          fill="#fff"
-          stroke={i === 1 ? ACCENT : LINE}
-          strokeWidth={i === 1 ? 2 : 1.5}
-        />
-        {i === 0 && <circle cx={node.x + 40} cy="158" r="14" stroke={INK} strokeWidth="1.5" fill={FILL} />}
-        {i === 1 && (
-          <>
-            <circle cx={node.x + 44} cy="158" r="16" stroke={ACCENT} strokeWidth="1.5" fill={ACCENT} fillOpacity="0.1" />
-            <circle cx={node.x + 44} cy="158" r="4" fill={ACCENT} />
-          </>
-        )}
-        {i === 2 && (
-          <>
-            <rect x={node.x + 16} y="148" width="48" height="32" rx="4" fill={FILL} stroke={LINE} />
-            <line x1={node.x + 24} y1="158" x2={node.x + 56} y2="158" stroke={LINE} />
-            <line x1={node.x + 24} y1="168" x2={node.x + 48} y2="168" stroke={LINE} />
-          </>
-        )}
-        {i === 3 && <rect x={node.x + 20} y="150" width="40" height="32" rx="6" fill={ACCENT} fillOpacity="0.15" stroke={ACCENT} strokeWidth="1.5" />}
-        <text x={node.x + (i === 1 ? 44 : 40)} y="118" textAnchor="middle" fill={MUTED} fontSize="11" fontFamily="system-ui, sans-serif">
-          {node.label}
-        </text>
-        {i < 3 && (
-          <>
-            <line x1={node.x + (i === 1 ? 88 : 80)} y1="166" x2={node.x + (i === 1 ? 104 : 100)} y2="166" stroke={LINE} strokeWidth="1.5" />
-            <path
-              d={`M${node.x + (i === 1 ? 100 : 96)} 162 L${node.x + (i === 1 ? 108 : 104)} 166 L${node.x + (i === 1 ? 100 : 96)} 170`}
-              fill={MUTED}
-            />
-          </>
-        )}
-      </g>
-    ))}
-  </svg>
-);
-
-const DesignIllustration = () => (
-  <svg viewBox="0 0 480 320" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto" aria-hidden>
-    <rect x="32" y="48" width="200" height="224" rx="12" fill="#fff" stroke={LINE} strokeWidth="1.5" strokeDasharray="6 4" />
-    <rect x="52" y="72" width="120" height="8" rx="4" stroke={MUTED} strokeWidth="1" fill="none" />
-    <rect x="52" y="92" width="80" height="6" rx="3" stroke={MUTED} strokeWidth="1" fill="none" />
-    <rect x="52" y="116" width="160" height="64" rx="6" stroke={MUTED} strokeWidth="1" fill="none" />
-    <line x1="52" y1="196" x2="180" y2="196" stroke={MUTED} strokeWidth="1" />
-    <line x1="52" y1="212" x2="140" y2="212" stroke={MUTED} strokeWidth="1" />
-    <line x1="52" y1="228" x2="160" y2="228" stroke={MUTED} strokeWidth="1" />
-    <text x="132" y="36" textAnchor="middle" fill={MUTED} fontSize="11" fontFamily="system-ui, sans-serif">
-      Wireframe
-    </text>
-    <path d="M248 160 L272 160" stroke={ACCENT} strokeWidth="2" />
-    <path d="M264 152 L272 160 L264 168" fill={ACCENT} />
-    <rect x="280" y="48" width="168" height="224" rx="12" fill="#fff" stroke={LINE} strokeWidth="1.5" />
-    <rect x="296" y="72" width="96" height="8" rx="4" fill={INK} fillOpacity="0.15" />
-    <rect x="296" y="92" width="64" height="6" rx="3" fill={MUTED} opacity="0.5" />
-    <rect x="296" y="116" width="136" height="64" rx="8" fill={FILL} stroke={LINE} />
-    <rect x="308" y="132" width="48" height="32" rx="4" fill={ACCENT} fillOpacity="0.15" />
-    <rect x="364" y="132" width="56" height="6" rx="3" fill={INK} fillOpacity="0.12" />
-    <rect x="364" y="144" width="40" height="5" rx="2.5" fill={LINE} />
-    <rect x="296" y="196" width="136" height="56" rx="8" fill={FILL} stroke={LINE} />
-    <rect x="308" y="212" width="80" height="6" rx="3" fill={INK} fillOpacity="0.12" />
-    <rect x="308" y="226" width="112" height="5" rx="2.5" fill={LINE} />
-    <text x="364" y="36" textAnchor="middle" fill={MUTED} fontSize="11" fontFamily="system-ui, sans-serif">
-      Interface
-    </text>
-  </svg>
+const MobileShowcaseFrame = () => (
+  <figure className="surface-card p-2.5 w-full flex flex-col items-center">
+    <div className="flex w-full items-center justify-center surface-card-inner bg-section-alt py-6 px-4">
+      <div className="w-[190px] sm:w-[208px] rounded-[28px] bg-heading p-2 shadow-[0_18px_36px_-14px_rgba(16,24,40,0.35)]">
+        <div className="aspect-[9/19] overflow-hidden rounded-[20px] bg-white">
+          <img
+            src="/projects/havanacademy/app-home.png"
+            alt="Havan Academy Android app home screen captured on device"
+            className="block h-full w-full object-cover object-top"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+      </div>
+    </div>
+    <figcaption className="self-start px-2 pt-3 pb-1 text-xs text-muted-foreground">
+      Havan Academy Android app (com.havan.app): courses, exams, and competitions
+    </figcaption>
+  </figure>
 );
 
 const services: Service[] = [
@@ -195,7 +61,9 @@ const services: Service[] = [
     id: 'web',
     label: 'Web Apps',
     title: 'Web applications',
-    description: 'Build products that grow with your business.',
+    description:
+      'Customer-facing platforms, dashboards, and marketplaces built to stay fast and maintainable as traffic grows.',
+    proof: 'Shipped across Havan Academy, FreshmanExam, UAT Model, Entrance Model, and Brije.',
     technologies: [
       'React',
       'Next.js',
@@ -207,21 +75,31 @@ const services: Service[] = [
       'Cloudflare',
       'Vercel',
     ],
-    illustration: <WebIllustration />,
+    visual: (
+      <PosterFrame
+        src="/projects/freshmanexam/hero.png"
+        alt="FreshmanExam university directory and active math logic quiz runner"
+        caption="FreshmanExam: 14,172+ exam questions across 43 universities, 8.35K organic clicks"
+      />
+    ),
   },
   {
     id: 'mobile',
     label: 'Mobile Apps',
     title: 'Mobile apps',
-    description: 'Native experiences across iOS and Android.',
+    description:
+      'Offline-first Flutter and React Native apps built for intermittent mobile networks, crisp typography, and thumb-friendly flows.',
+    proof: 'Live Android builds running for Havan Academy and Entrance Model.',
     technologies: ['Flutter', 'React Native', 'Firebase', 'Supabase', 'App Store', 'Google Play'],
-    illustration: <MobileIllustration />,
+    visual: <MobileShowcaseFrame />,
   },
   {
     id: 'backend',
     label: 'Backend',
-    title: 'Backend',
-    description: 'Systems your product can depend on.',
+    title: 'Backend systems',
+    description:
+      'APIs, auth, ledgers, payments, and admin portals your team can operate without calling a developer for every change.',
+    proof: 'From PostgreSQL concurrency locks on AGA Holding to encrypted HLS edge streaming on Havan Academy.',
     technologies: [
       'Node.js',
       'FastAPI',
@@ -235,13 +113,21 @@ const services: Service[] = [
       'GraphQL',
       'Stripe',
     ],
-    illustration: <BackendIllustration />,
+    visual: (
+      <PosterFrame
+        src="/projects/agaholding/hero.png"
+        alt="AGA Holding commissions and hub sales reports ledger"
+        caption="AGA Holding: PostgreSQL advisory locks, immutable audit trails, and payout settlement"
+      />
+    ),
   },
   {
     id: 'ai',
     label: 'AI',
-    title: 'AI & Automation',
-    description: 'Useful AI. Not AI for the sake of AI.',
+    title: 'AI & automation',
+    description:
+      'Practical AI wired into real workflows: retrieval, structured outputs, tool calling, and guardrails engineered for reliability.',
+    proof: 'Every model call is typed, permission-scoped, and auditable.',
     technologies: [
       'Python',
       'FastAPI',
@@ -253,236 +139,198 @@ const services: Service[] = [
       'Redis',
     ],
     pillTechnologies: ['RAG', 'Vector Databases'],
-    illustration: <AIIllustration />,
+    visual: (
+      <PosterFrame
+        src="/projects/services/ai-architecture.png"
+        alt="Production AI architecture showing validated input, grounded context, model guardrails, verified actions, and observability rail"
+        caption="Production AI pipeline: schema validation, scoped RAG, fallbacks, and audit logs"
+      />
+    ),
   },
   {
     id: 'design',
     label: 'Product Design',
-    title: 'Product Design',
-    description: 'Thoughtful products start before development.',
+    title: 'Product design',
+    description:
+      'Hierarchy, interactive prototypes, and reusable UI systems worked out across desktop, mobile, and edge states before code ships.',
+    proof: 'Restrained palettes, sharp typography, and real content driving layout.',
     technologies: ['UXUI', 'Wireframes', 'Prototypes', 'Design Systems', 'Accessibility'],
     usePills: true,
-    illustration: <DesignIllustration />,
+    visual: (
+      <PosterFrame
+        src="/projects/povet/masonry.png"
+        alt="POV.ET editorial photography archive designed by Kinet"
+        caption="POV.ET: editorial masonry layout, quiet metadata, and contributor discovery"
+      />
+    ),
   },
 ];
 
-const MOBILE_SERVICE_TAB_ROWS = [
-  ['web', 'mobile', 'ai'],
-  ['backend', 'design'],
-] as const;
-
-const TAB_DURATION_MS = 5500;
+const SERVICE_IDS = services.map((service) => service.id);
+const SERVICE_TAB_INTERVAL_MS = 5000;
 
 const Services = () => {
   const ref = useRef(null);
-  const tablistRef = useRef<HTMLDivElement>(null);
-  const elapsedRef = useRef(0);
-  const cycleRef = useRef(0);
-  const isInView = useInView(ref, { once: true, margin: '-80px' });
-  const isVisible = useInView(ref, { amount: 0.2 });
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const isInView = useInView(ref, { once: true, amount: 0.12 });
+  const isSectionVisible = useInView(ref, { amount: 0.15 });
   const [activeId, setActiveId] = useState(services[0].id);
-  const [userLocked, setUserLocked] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
-  const [pageVisible, setPageVisible] = useState(true);
-  const [hoverPaused, setHoverPaused] = useState(false);
-  const [focusPaused, setFocusPaused] = useState(false);
 
-  const active = services.find((service) => service.id === activeId) ?? services[0];
-  const playing = isVisible && pageVisible && !reduceMotion && !userLocked && !hoverPaused && !focusPaused;
-
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const syncMotion = () => setReduceMotion(media.matches);
-    syncMotion();
-    media.addEventListener('change', syncMotion);
-    return () => media.removeEventListener('change', syncMotion);
+  const handleAutoChange = useCallback((id: string) => {
+    setActiveId(id);
   }, []);
 
-  useEffect(() => {
-    const syncVisibility = () => setPageVisible(document.visibilityState === 'visible');
-    syncVisibility();
-    document.addEventListener('visibilitychange', syncVisibility);
-    return () => document.removeEventListener('visibilitychange', syncVisibility);
-  }, []);
+  const { isProgressActive, markInteracted, pauseProps } = useAutoAdvanceTabs({
+    items: SERVICE_IDS,
+    activeId,
+    onChange: handleAutoChange,
+    intervalMs: SERVICE_TAB_INTERVAL_MS,
+    isInView: isSectionVisible,
+  });
 
-  useEffect(() => {
-    const node = tablistRef.current;
-    if (!node) return;
+  const activeIndex = Math.max(
+    0,
+    services.findIndex((service) => service.id === activeId),
+  );
+  const active = services[activeIndex];
 
-    if (reduceMotion) {
-      node.style.setProperty('--tab-progress', '1');
-      return;
-    }
-
-    if (!playing) return;
-
-    const cycle = cycleRef.current;
-    const startedAt = performance.now() - elapsedRef.current;
-    let frame = 0;
-
-    const tick = (now: number) => {
-      if (cycle !== cycleRef.current) return;
-
-      const elapsed = now - startedAt;
-      elapsedRef.current = elapsed;
-      const progress = Math.min(elapsed / TAB_DURATION_MS, 1);
-      node.style.setProperty('--tab-progress', String(progress));
-
-      if (progress >= 1) {
-        cycleRef.current += 1;
-        elapsedRef.current = 0;
-        node.style.setProperty('--tab-progress', '0');
-        setActiveId((current) => {
-          const index = services.findIndex((service) => service.id === current);
-          return services[(index + 1) % services.length].id;
-        });
-        return;
-      }
-
-      frame = window.requestAnimationFrame(tick);
-    };
-
-    frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
-  }, [activeId, playing, reduceMotion]);
-
-  const selectTab = (id: string) => {
-    cycleRef.current += 1;
-    elapsedRef.current = 0;
-    tablistRef.current?.style.setProperty('--tab-progress', '0');
-    setUserLocked(true);
+  const handleTabSelect = (id: string) => {
+    markInteracted();
     setActiveId(id);
   };
 
-  const pauseForMouse = (event: PointerEvent<HTMLDivElement>, paused: boolean) => {
-    if (event.pointerType === 'mouse') setHoverPaused(paused);
-  };
-
-  const handleTablistFocus = (event: FocusEvent<HTMLDivElement>) => {
-    if (event.target instanceof HTMLElement && event.target.matches(':focus-visible')) {
-      setFocusPaused(true);
-    }
-  };
-
-  const handleTablistBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-      setFocusPaused(false);
-    }
-  };
-
-  const renderServiceTab = (service: (typeof services)[number], instance: 'desktop' | 'mobile') => {
-    const isActive = service.id === activeId;
-    const useStaticFill = isActive && (reduceMotion || userLocked);
-
-    return (
-      <button
-        key={`${instance}-${service.id}`}
-        type="button"
-        id={instance === 'desktop' ? `service-tab-${service.id}` : undefined}
-        role="tab"
-        aria-selected={isActive}
-        aria-controls={`service-panel-${service.id}`}
-        onClick={() => selectTab(service.id)}
-        className={cn('service-tab', isActive && (useStaticFill ? 'service-tab-static' : 'service-tab-active'))}
-      >
-        <span className="service-tab-label">{service.label}</span>
-        {isActive && !useStaticFill && <span className="service-tab-progress" aria-hidden />}
-      </button>
-    );
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    markInteracted();
+    const delta = event.key === 'ArrowRight' ? 1 : -1;
+    const nextIndex = (index + delta + services.length) % services.length;
+    const nextService = services[nextIndex];
+    setActiveId(nextService.id);
+    tabRefs.current[nextIndex]?.focus();
   };
 
   return (
-    <section id="services" className="section-padding relative">
+    <section
+      id="services"
+      className="section-padding relative bg-section-alt border-y border-heading/[0.06] scroll-mt-16"
+    >
       <div ref={ref} className="container mx-auto px-6 relative z-10 max-w-6xl">
         <motion.header
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
+          transition={{ duration: 0.28, ease: easeOutQuint }}
           className="max-w-prose mx-auto text-center section-header"
         >
           <h2 className="section-title text-h3 sm:text-h2">
-            Built on modern foundations.
+            Built on modern foundations
           </h2>
-          <p className="section-lead">
+          <p className="section-lead mx-auto">
             The right technology matters. Choosing it well matters even more.
           </p>
         </motion.header>
 
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.5, ease: 'easeOut', delay: 0.05 }}
-          className="section-header"
-          role="tablist"
-          aria-label="Services"
-        >
+        <div className="mb-10 md:mb-12 flex justify-center">
           <div
-            ref={tablistRef}
-            className="service-tabs mx-auto max-w-5xl"
-            onPointerEnter={(event) => pauseForMouse(event, true)}
-            onPointerLeave={(event) => pauseForMouse(event, false)}
-            onFocusCapture={handleTablistFocus}
-            onBlurCapture={handleTablistBlur}
+            role="tablist"
+            aria-label="Services"
+            {...pauseProps}
+            className="inline-flex flex-wrap items-center justify-center gap-1 rounded-2xl bg-background p-1.5 ring-1 ring-inset ring-heading/[0.08]"
           >
-            <div className="flex flex-col items-center gap-2 md:hidden">
-              {MOBILE_SERVICE_TAB_ROWS.map((row) => (
-                <div key={row.join('-')} className="flex flex-wrap items-center justify-center gap-2">
-                  {row.map((id) => {
-                    const service = services.find((item) => item.id === id);
-                    return service ? renderServiceTab(service, 'mobile') : null;
-                  })}
-                </div>
-              ))}
-            </div>
-            <div className="service-tablist hidden md:flex">
-              {services.map((service) => renderServiceTab(service, 'desktop'))}
-            </div>
+            {services.map((service, index) => {
+              const isActive = service.id === activeId;
+              return (
+                <button
+                  key={service.id}
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
+                  type="button"
+                  id={`service-tab-${service.id}`}
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-controls={`service-panel-${service.id}`}
+                  tabIndex={isActive ? 0 : -1}
+                  onClick={() => handleTabSelect(service.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, index)}
+                  className={cn(
+                    'relative isolate inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    isActive ? 'text-heading' : 'text-muted-foreground hover:text-heading',
+                  )}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="service-tab-active-pill"
+                      transition={{ duration: 0.22, ease: easeOutQuint }}
+                      className="absolute inset-0 -z-10 overflow-hidden rounded-xl bg-white shadow-[0_1px_2px_rgba(16,24,40,0.06),0_0_0_1px_rgba(16,24,40,0.08)]"
+                    >
+                      {isProgressActive && (
+                        <motion.span
+                          key={`${service.id}-progress`}
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: 1 }}
+                          transition={{ duration: SERVICE_TAB_INTERVAL_MS / 1000, ease: 'linear' }}
+                          className="absolute bottom-0 left-0 right-0 h-[2px] origin-left bg-heading"
+                          aria-hidden
+                        />
+                      )}
+                    </motion.span>
+                  )}
+                  {service.label}
+                </button>
+              );
+            })}
           </div>
-        </motion.div>
+        </div>
 
-        <div className="grid md:grid-cols-2 gap-8 md:gap-12 lg:gap-16 items-start">
+        <div className="grid gap-8 md:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] md:items-center md:gap-12 lg:gap-16">
           <AnimatePresence mode="wait">
             <motion.div
-              key={`${active.id}-illustration`}
-              {...contentMotion}
-              className="order-1 md:order-2 flex items-center justify-center md:justify-end min-w-0"
-              aria-hidden
+              key={`${active.id}-visual`}
+              initial={{ opacity: 0, y: 6, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -4, scale: 0.99 }}
+              transition={{ duration: 0.2, ease: easeOutQuint }}
+              className="order-1 md:order-2 min-w-0"
             >
-              <div className="w-full max-w-sm sm:max-w-md md:max-w-none mx-auto md:mx-0">
-                {active.illustration}
-              </div>
+              {active.visual}
             </motion.div>
           </AnimatePresence>
 
           <AnimatePresence mode="wait">
             <motion.div
               key={active.id}
-              {...contentMotion}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: easeOutQuint }}
               id={`service-panel-${active.id}`}
               role="tabpanel"
               aria-labelledby={`service-tab-${active.id}`}
-              className="order-2 md:order-1 min-w-0 text-center md:text-left"
+              className="order-2 md:order-1 min-w-0 text-left"
             >
-              <h3 className="text-h4 sm:text-h3 font-display font-bold text-heading mb-4 max-w-lg mx-auto md:mx-0">
+              <h3 className="text-h4 sm:text-h3 font-display font-bold text-heading">
                 {active.title}
               </h3>
 
-              <p className="text-body text-muted-foreground mb-8 max-w-prose-sm mx-auto md:mx-0">
+              <p className="mt-4 text-body text-muted-foreground max-w-[46ch] leading-relaxed">
                 {active.description}
               </p>
 
-              <div className="max-w-lg mx-auto md:mx-0">
-                <div className="flex justify-center md:justify-start">
-                  {active.usePills ? (
-                    <TechPillRow items={active.technologies} animated className="md:justify-start" />
-                  ) : (
-                    <TechStackRow
-                      technologies={active.technologies}
-                      pills={active.pillTechnologies ?? []}
-                      className="md:justify-start"
-                    />
-                  )}
-                </div>
+              <p className="mt-3 text-sm text-heading/70 max-w-[46ch]">
+                {active.proof}
+              </p>
+
+              <div className="mt-8">
+                {active.usePills ? (
+                  <TechPillRow items={active.technologies} className="justify-start" />
+                ) : (
+                  <TechStackRow
+                    technologies={active.technologies}
+                    pills={active.pillTechnologies ?? []}
+                    className="justify-start"
+                  />
+                )}
               </div>
             </motion.div>
           </AnimatePresence>

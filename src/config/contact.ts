@@ -1,4 +1,4 @@
-/** Direct contact channels — update URLs as needed */
+/** Direct contact channels. Update URLs as needed. */
 export const CONTACT_DIRECT = {
   email: 'contact@kinetsolutions.dev',
   phone: '+251994819513',

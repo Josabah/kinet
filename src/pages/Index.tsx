@@ -7,7 +7,6 @@ import HomeProjects from '@/components/HomeProjects';
 import FAQ from '@/components/FAQ';
 import Contact from '@/components/Contact';
 import Footer from '@/components/Footer';
-import PageGridBackground from '@/components/PageGridBackground';
 import SeoHead from '@/components/SeoHead';
 import SeoJsonLd from '@/components/SeoJsonLd';
 import { pageSeo } from '@/config/seo';
@@ -25,7 +24,6 @@ const Index = () => (
     <SeoJsonLd />
     <Header />
     <main id="main-content" className="relative" tabIndex={-1}>
-      <PageGridBackground />
       <Hero />
       <FeaturedWork />
       <Services />

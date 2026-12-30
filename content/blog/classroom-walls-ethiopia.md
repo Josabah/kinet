@@ -11,11 +11,7 @@ tags:
   - ethiopia
 ---
 
-There shall be some who ask, "Who are you to tell us this?"
-
-Fair. Here's my answer.
-
-I am Yosef, founder of Kinet. We build software products for non-technical founders. Our most recent project is [uatmodel.com](https://uatmodel.com). It's an exam simulation platform for Addis Ababa University's undergraduate admission test, or UAT. It's sitting at 8,500+ active registrations right now.
+If you're wondering why I care about this, I'm Yosef, founder of Kinet. We design and engineer software products with founders. One recent build is [uatmodel.com](https://uatmodel.com), an exam simulation platform for Addis Ababa University's undergraduate admission test (UAT), currently serving 8,535+ registered accounts.
 
 I've spent years building infrastructure for edtech startups. I've also been quietly studying how this sector is evolving, in Ethiopia and far beyond it.
 
@@ -65,21 +61,9 @@ The institutions are starting anyway. Addis Ababa University introduced the UAT,
 
 Alongside it sit Zegju, Entrance Tricks, Future X, and others.
 
-Outside exam prep, Gebeya led the online course space before it evolved and was eventually replaced by the now-dominant ALX Africa. ALX has become the go-to platform for learning software development, fully online. It now carries prestige on par with top institutions.
+Outside exam prep, Gebeya led the online course space before it evolved and was eventually replaced by the now-dominant ALX Africa. ALX has become the go-to platform for learning software development, fully online, carrying prestige on par with top institutions.
 
-Technology, the great equalizer. Really.
-
-Now individuals are entering. YouTube personalities like Yonas Moh sell fully online courses in graphic design and social media marketing, running on their own digital infrastructure.
-
-Here's the gap I keep coming back to.
-
-Most traditional training centers in Ethiopia are limited by physical space and staff. That forces them to cap their intake per cohort.
-
-The new startups don't have this problem. Everything runs online, so intake scales without walls.
-
-That's the opportunity Ethiopian training centers haven't seized yet.
-
-They have slept on a golden opening.
+Most traditional training centers in Ethiopia are limited by physical space and staff, which forces them to cap intake per cohort. Online platforms don't have that ceiling. That is the opening traditional training centers haven't seized yet.
 
 ## The infrastructure is finally arriving here
 

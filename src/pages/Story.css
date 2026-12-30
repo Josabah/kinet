@@ -40,11 +40,11 @@
 }
 
 .story-canvas {
-  --story-ink: #0b0b0c;
-  --story-paper: #fafaf8;
-  --story-signal: #ff4b1f;
-  --story-graphite: #4a4d52;
-  --story-mist: #e6e7e9;
+  --story-ink: #101828;
+  --story-paper: #faf9f5;
+  --story-signal: #2f39ba;
+  --story-graphite: #475467;
+  --story-mist: #e2e5eb;
   container-type: inline-size;
   position: relative;
   width: min(100%, 1080px, calc((100dvh - var(--story-chrome)) * 9 / 16));
@@ -113,15 +113,16 @@
   align-items: center;
   justify-content: center;
   gap: 1.1cqw;
-  min-width: 18cqw;
-  min-height: 6.5cqw;
+  min-width: 19cqw;
+  min-height: 6.2cqw;
+  padding: 0 2cqw;
   border: 1px solid var(--story-ink);
-  border-radius: 0;
+  border-radius: 1.2cqw;
   color: var(--story-paper);
   background: var(--story-ink);
   font-size: 1.35cqw;
-  font-weight: 730;
-  letter-spacing: 0.06em;
+  font-weight: 650;
+  letter-spacing: 0.04em;
   line-height: 1;
   text-decoration: none;
   text-transform: uppercase;
@@ -300,7 +301,7 @@
 }
 
 .story-product-brije figcaption,
-.story-product-unscripted figcaption {
+.story-product-edge-right figcaption {
   grid-template-columns: auto auto;
   justify-content: end;
   text-align: right;
@@ -331,7 +332,7 @@
   transform: translateZ(-3cqw) rotateY(-10deg);
 }
 
-.story-product-unscripted {
+.story-product-edge-right {
   left: 79%;
   z-index: 1;
   transform-origin: right center;
