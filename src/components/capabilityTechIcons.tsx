@@ -40,7 +40,8 @@ import {
 } from 'simple-icons';
 import { FlaskConical, Layers } from 'lucide-react';
 import { AppStoreIcon, CiCdIcon, CloudflareIcon, GooglePlayIcon, RestApiIcon, StripeIcon } from '@/components/officialBrandIcons';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import * as TooltipPrimitive from '@radix-ui/react-tooltip';
+import { type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 type TechIconProps = { className?: string };
@@ -225,86 +226,38 @@ export const TechIconRow = ({
   technologies: string[];
   monochrome?: boolean;
   className?: string;
-}) => {
-  const [activeTech, setActiveTech] = useState<string | null>(null);
-  const [isWarm, setIsWarm] = useState(false);
-  const openTimerRef = useRef<number | null>(null);
-  const warmTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
-      if (warmTimerRef.current) window.clearTimeout(warmTimerRef.current);
-    };
-  }, []);
-
-  const handleEnterItem = (tech: string) => {
-    if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
-    if (warmTimerRef.current) window.clearTimeout(warmTimerRef.current);
-    if (isWarm) {
-      setActiveTech(tech);
-    } else {
-      openTimerRef.current = window.setTimeout(() => {
-        setIsWarm(true);
-        setActiveTech(tech);
-      }, 220);
-    }
-  };
-
-  const handleLeaveItem = () => {
-    if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
-    setActiveTech(null);
-  };
-
-  const handleLeaveRow = () => {
-    if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
-    setActiveTech(null);
-    if (warmTimerRef.current) window.clearTimeout(warmTimerRef.current);
-    warmTimerRef.current = window.setTimeout(() => setIsWarm(false), 220);
-  };
-
-  return (
-    <ul
-      onMouseLeave={handleLeaveRow}
-      className={cn('flex flex-wrap items-center justify-center gap-2 overflow-visible', className)}
-    >
-      {technologies.filter(hasTechIcon).map((tech) => {
-        const isVisible = activeTech === tech;
-        return (
-          <li
-            key={tech}
-            className="group relative overflow-visible"
-            onMouseEnter={() => handleEnterItem(tech)}
-            onMouseLeave={handleLeaveItem}
-            onFocus={() => {
-              setIsWarm(true);
-              setActiveTech(tech);
-            }}
-            onBlur={handleLeaveItem}
-          >
-            <span
-              tabIndex={0}
-              aria-label={tech}
-              className={cn(
-                'inline-flex h-9 w-9 cursor-default items-center justify-center rounded-[10px] bg-white ring-1 ring-inset ring-heading/[0.08] transition-all duration-200 ease-out hover:ring-heading/[0.18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&_svg]:h-[18px] [&_svg]:w-[18px]',
-                monochrome &&
-                  '[&_svg]:opacity-55 [&_svg]:grayscale [&_svg]:transition-[opacity,filter] [&_svg]:duration-200 hover:[&_svg]:opacity-100 hover:[&_svg]:grayscale-0 focus-visible:[&_svg]:opacity-100 focus-visible:[&_svg]:grayscale-0',
-              )}
-            >
-              <TechIcon name={tech} />
-            </span>
-            <span
-              role="tooltip"
-              className={cn(
-                'pointer-events-none absolute left-1/2 top-[calc(100%+6px)] z-50 -translate-x-1/2 origin-top whitespace-nowrap rounded-md bg-heading px-2.5 py-1 text-xs font-medium text-white shadow-lg transition-[opacity,transform] duration-150 ease-out',
-                isVisible ? 'scale-100 opacity-100' : 'scale-95 opacity-0',
-              )}
-            >
-              {tech}
-            </span>
-          </li>
-        );
-      })}
+}) => (
+  <TooltipPrimitive.Provider delayDuration={180} skipDelayDuration={250}>
+    <ul className={cn('flex flex-wrap items-center justify-center gap-2', className)}>
+      {technologies.filter(hasTechIcon).map((tech) => (
+        <li key={tech}>
+          <TooltipPrimitive.Root>
+            <TooltipPrimitive.Trigger asChild>
+              <button
+                type="button"
+                aria-label={tech}
+                className={cn(
+                  'inline-flex h-9 w-9 cursor-default items-center justify-center rounded-[10px] bg-white ring-1 ring-inset ring-heading/[0.08] transition-all duration-200 ease-out hover:ring-heading/[0.18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&_svg]:h-[18px] [&_svg]:w-[18px]',
+                  monochrome &&
+                    '[&_svg]:opacity-55 [&_svg]:grayscale [&_svg]:transition-[opacity,filter] [&_svg]:duration-200 hover:[&_svg]:opacity-100 hover:[&_svg]:grayscale-0 focus-visible:[&_svg]:opacity-100 focus-visible:[&_svg]:grayscale-0',
+                )}
+              >
+                <TechIcon name={tech} />
+              </button>
+            </TooltipPrimitive.Trigger>
+            <TooltipPrimitive.Portal>
+              <TooltipPrimitive.Content
+                side="bottom"
+                sideOffset={6}
+                collisionPadding={12}
+                className="z-[100] whitespace-nowrap rounded-md bg-heading px-2.5 py-1 text-xs font-medium text-white shadow-lg animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
+              >
+                {tech}
+              </TooltipPrimitive.Content>
+            </TooltipPrimitive.Portal>
+          </TooltipPrimitive.Root>
+        </li>
+      ))}
     </ul>
-  );
-};
+  </TooltipPrimitive.Provider>
+);

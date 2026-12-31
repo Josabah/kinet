@@ -140,7 +140,7 @@ const Hero = () => {
             transition={{ duration: 0.32, delay: 0.14, ease: easeOutQuint }}
             className="mt-5 text-xs sm:text-[13px] text-slate-400/85 tracking-[0.005em]"
           >
-            Concept to launch in weeks · Backed by 30 days of free post-launch maintenance
+            Concept to launch in weeks, with 30 days of free post-launch maintenance
           </motion.p>
         </div>
       </motion.div>
