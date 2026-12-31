@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -12,26 +11,6 @@ import './Blog.css';
 const BlogPost = () => {
   const { slug } = useParams<{ slug: string }>();
   const post = slug ? getPostBySlug(slug) : undefined;
-  const [progress, setProgress] = useState(0);
-
-  useEffect(() => {
-    const onScroll = () => {
-      const article = document.getElementById('blog-article');
-      if (!article) return;
-      const rect = article.getBoundingClientRect();
-      const total = article.offsetHeight - window.innerHeight;
-      const scrolled = Math.min(Math.max(-rect.top, 0), Math.max(total, 1));
-      setProgress(total > 0 ? scrolled / total : 0);
-    };
-
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
-  }, [slug]);
 
   if (!post) {
     return <Navigate to={blogsPath()} replace />;
@@ -50,11 +29,6 @@ const BlogPost = () => {
         imageAlt={post.coverAlt ?? post.title}
         publishedTime={post.date}
         jsonLd={buildBlogPostingJsonLd(post)}
-      />
-      <div
-        className="blog-progress pointer-events-none fixed top-0 left-0 z-[60] h-0.5 w-full bg-heading origin-left transition-[transform] duration-150 ease-out"
-        style={{ transform: `scaleX(${progress})` }}
-        aria-hidden
       />
       <Header />
       <main id="main-content" className="flex-1 pt-24 md:pt-28" tabIndex={-1}>

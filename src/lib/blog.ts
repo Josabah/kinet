@@ -106,7 +106,7 @@ export function estimateReadingMinutes(markdown: string): number {
   const words = markdown
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]+\)/g, ' ')
-    .replace(/[#>*_`~\-\[\]()]/g, ' ')
+    .replace(/[#>*_`~[\]()-]/g, ' ')
     .trim()
     .split(/\s+/)
     .filter(Boolean).length;

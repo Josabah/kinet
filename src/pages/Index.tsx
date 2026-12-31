@@ -1,10 +1,10 @@
 import Header from '@/components/Header';
 import Hero from '@/components/Hero';
-import FeaturedWork from '@/components/FeaturedWork';
 import Process from '@/components/Process';
 import Services from '@/components/Services';
 import HomeProjects from '@/components/HomeProjects';
 import FAQ from '@/components/FAQ';
+import HomeWriting from '@/components/HomeWriting';
 import Contact from '@/components/Contact';
 import Footer from '@/components/Footer';
 import SeoHead from '@/components/SeoHead';
@@ -25,11 +25,11 @@ const Index = () => (
     <Header />
     <main id="main-content" className="relative" tabIndex={-1}>
       <Hero />
-      <FeaturedWork />
       <Services />
       <Process />
       <HomeProjects />
       <FAQ />
+      <HomeWriting />
       <Contact />
     </main>
     <Footer />

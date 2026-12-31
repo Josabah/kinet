@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useInView } from 'framer-motion';
-import { Calendar, Check, Loader2, Mail, X } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { motion, useInView } from 'framer-motion';
+import { ArrowUpRight, Calendar, Check, Loader2, Mail, X } from 'lucide-react';
 import { siWhatsapp } from 'simple-icons';
 import { useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -12,60 +12,23 @@ interface FormData {
   email: string;
   projectType: string;
   message: string;
-  existingWebsite: string;
   _hp: string;
 }
 
-type StepField = 'name' | 'email' | 'projectType' | 'message' | 'existingWebsite';
+type FieldErrors = Partial<Record<'projectType' | 'name' | 'email' | 'message', string>>;
 
-type FormStep = {
-  field: StepField;
-  question: string;
-  required: boolean;
-};
-
-const FORM_STEPS: FormStep[] = [
-  {
-    field: 'projectType',
-    question: 'What type of product do you need?',
-    required: true,
-  },
-  {
-    field: 'name',
-    question: "What's your name?",
-    required: true,
-  },
-  {
-    field: 'email',
-    question: "What's your email?",
-    required: true,
-  },
-  {
-    field: 'message',
-    question: 'Tell us about your project',
-    required: true,
-  },
-  {
-    field: 'existingWebsite',
-    question: 'Do you have an existing website?',
-    required: false,
-  },
-];
-
-const MIN_MESSAGE_WORDS = 10;
-const countWords = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 const easeOutQuint = [0.22, 1, 0.36, 1] as const;
 
-const inputClass = (hasError: boolean) =>
+const darkInputClass = (hasError: boolean) =>
   cn(
-    'w-full rounded-xl bg-white px-4 py-3.5 text-body text-heading',
-    'shadow-[0_1px_2px_rgba(16,24,40,0.04)] ring-1 ring-inset',
-    'placeholder:text-muted-foreground/60',
+    'w-full rounded-xl bg-white/[0.06] px-4 py-3 text-body text-[#F8F9FA]',
+    'shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] ring-1 ring-inset',
+    'placeholder:text-slate-400/70',
     'transition-[box-shadow,background-color] duration-150 ease-out',
-    'focus:outline-none focus:ring-2',
+    'focus:outline-none focus:bg-white/[0.09] focus:ring-2',
     hasError
-      ? 'ring-destructive/70 focus:ring-destructive'
-      : 'ring-heading/[0.12] focus:ring-heading',
+      ? 'ring-red-400/70 focus:ring-red-400'
+      : 'ring-white/[0.12] focus:ring-primary',
   );
 
 const WhatsAppIcon = ({ className }: { className?: string }) => (
@@ -74,180 +37,73 @@ const WhatsAppIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-const directChannels = [
-  {
-    icon: Mail,
-    tooltip: `Email: ${CONTACT_DIRECT.email}`,
-    href: `mailto:${CONTACT_DIRECT.email}`,
-    external: false,
-  },
-  {
-    icon: WhatsAppIcon,
-    tooltip: `WhatsApp: ${CONTACT_DIRECT.phone}`,
-    href: CONTACT_DIRECT.whatsapp,
-    external: true,
-  },
-  {
-    icon: Calendar,
-    tooltip: 'Book a discovery call',
-    href: CONTACT_DIRECT.calendar,
-    external: true,
-  },
-] as const;
-
-const stepMotion = {
-  initial: { opacity: 0, y: 10 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -8 },
-  transition: { duration: 0.2, ease: easeOutQuint },
+const INITIAL_FORM_DATA: FormData = {
+  name: '',
+  email: '',
+  projectType: '',
+  message: '',
+  _hp: '',
 };
+
+const validateEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
 const Contact = () => {
   const ref = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
-  const stepRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, amount: 0.1 });
-  const [stepIndex, setStepIndex] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [shakeCount, setShakeCount] = useState(0);
-  const [formData, setFormData] = useState<FormData>({
-    name: '',
-    email: '',
-    projectType: '',
-    message: '',
-    existingWebsite: '',
-    _hp: '',
-  });
-  const [stepError, setStepError] = useState<string | null>(null);
+  const [formData, setFormData] = useState<FormData>(INITIAL_FORM_DATA);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const location = useLocation();
-
-  const currentStep = FORM_STEPS[stepIndex];
-  const isLastStep = stepIndex === FORM_STEPS.length - 1;
-  const progress = ((stepIndex + 1) / FORM_STEPS.length) * 100;
-  const messageWords = countWords(formData.message);
 
   useEffect(() => {
     const service = new URLSearchParams(location.search).get('service');
     if (service) {
       setFormData((prev) => ({ ...prev, projectType: service }));
+      setFieldErrors((prev) => ({ ...prev, projectType: undefined }));
     }
   }, [location.search]);
 
-  useEffect(() => {
-    if (location.pathname !== '/contact') return;
-
-    const focusable = stepRef.current?.querySelector<HTMLElement>(
-      'input:not([type="hidden"]), textarea, button[data-choice]',
-    );
-    focusable?.focus({ preventScroll: true });
-  }, [stepIndex, location.pathname]);
-
-  const keepHeaderVisibleOnStepChange = useCallback(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    // If the section top scrolled above the fixed 64px header on mobile/desktop, pull it back cleanly
-    if (rect.top < 64) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, []);
-
-  const validateEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-
-  const validateStep = useCallback(
-    (field: StepField): string | null => {
-      const value = formData[field].trim();
-
-      switch (field) {
-        case 'name':
-          if (!value) return 'Enter your name to continue.';
-          if (value.length < 2) return 'Name must be at least 2 characters.';
-          return null;
-        case 'email':
-          if (!value) return 'Enter your email so we can reply.';
-          if (!validateEmail(value)) return 'Enter a valid email address (e.g. name@company.com).';
-          return null;
-        case 'projectType':
-          if (!value) return 'Choose a product type to continue.';
-          return null;
-        case 'message':
-          if (!value) return 'Share a short summary of your project.';
-          if (countWords(value) < MIN_MESSAGE_WORDS) {
-            return `Write at least ${MIN_MESSAGE_WORDS} words so we can prepare properly.`;
-          }
-          return null;
-        case 'existingWebsite':
-          return null;
-        default:
-          return null;
-      }
-    },
-    [formData],
-  );
-
   const handleChange = (field: keyof FormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
-    if (stepError) setStepError(null);
+    if (field !== '_hp' && fieldErrors[field]) {
+      setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+    }
   };
 
-  const triggerStepError = (message: string) => {
-    setStepError(message);
-    setShakeCount((count) => count + 1);
+  const validateAll = (): FieldErrors => {
+    const errors: FieldErrors = {};
+    if (!formData.projectType.trim()) {
+      errors.projectType = 'Choose a product type.';
+    }
+    const trimmedName = formData.name.trim();
+    if (!trimmedName) {
+      errors.name = 'Enter your name.';
+    } else if (trimmedName.length < 2) {
+      errors.name = 'Name must be at least 2 characters.';
+    }
+    const trimmedEmail = formData.email.trim();
+    if (!trimmedEmail) {
+      errors.email = 'Enter your email.';
+    } else if (!validateEmail(trimmedEmail)) {
+      errors.email = 'Enter a valid email address.';
+    }
+    if (!formData.message.trim()) {
+      errors.message = 'Tell us briefly what you are building.';
+    }
+    return errors;
   };
 
-  const resetForm = () => {
-    setFormData({
-      name: '',
-      email: '',
-      projectType: '',
-      message: '',
-      existingWebsite: '',
-      _hp: '',
-    });
-    setStepIndex(0);
-    setStepError(null);
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     setSubmissionError(null);
-  };
 
-  const goNext = () => {
-    if (stepIndex < FORM_STEPS.length - 1) {
-      setStepIndex((i) => i + 1);
-      setStepError(null);
-      requestAnimationFrame(keepHeaderVisibleOnStepChange);
-    }
-  };
-
-  const goBack = () => {
-    if (stepIndex > 0) {
-      setStepIndex((i) => i - 1);
-      setStepError(null);
-      requestAnimationFrame(keepHeaderVisibleOnStepChange);
-    }
-  };
-
-  const handleContinue = () => {
-    const error = validateStep(currentStep.field);
-    if (error) {
-      triggerStepError(error);
+    const errors = validateAll();
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
       return;
-    }
-    goNext();
-  };
-
-  const handleSubmit = async () => {
-    setSubmissionError(null);
-
-    for (const step of FORM_STEPS) {
-      if (!step.required) continue;
-      const error = validateStep(step.field);
-      if (error) {
-        setStepIndex(FORM_STEPS.indexOf(step));
-        triggerStepError(error);
-        requestAnimationFrame(keepHeaderVisibleOnStepChange);
-        return;
-      }
     }
 
     setIsSubmitting(true);
@@ -256,14 +112,21 @@ const Contact = () => {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          existingWebsite: '',
+        }),
       });
 
       let result: { success?: boolean; message?: string } = {};
       try {
         result = await response.json();
       } catch {
-        result = { success: false, message: "We couldn't submit your inquiry right now. Your answers are saved below. Please try again." };
+        result = {
+          success: false,
+          message:
+            "We couldn't submit your inquiry right now. Your answers are saved below. Please try again.",
+        };
       }
 
       if (!response.ok || !result?.success) {
@@ -277,11 +140,13 @@ const Contact = () => {
       }
 
       setSubmitted(true);
-      resetForm();
-      requestAnimationFrame(keepHeaderVisibleOnStepChange);
+      setFormData(INITIAL_FORM_DATA);
+      setFieldErrors({});
+      setSubmissionError(null);
     } catch (error) {
       console.error('Submission failed:', error);
-      const message = "We couldn't send your message. Check your connection; your answers are still saved here.";
+      const message =
+        "We couldn't send your message. Check your connection; your answers are still saved here.";
       setSubmissionError(message);
       toast.error(message);
     } finally {
@@ -289,364 +154,314 @@ const Contact = () => {
     }
   };
 
-  const handleStepKeyDown = (e: React.KeyboardEvent) => {
-    if (currentStep.field === 'message') {
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        handleContinue();
-      }
-      return;
-    }
-
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      if (isLastStep) {
-        void handleSubmit();
-      } else {
-        handleContinue();
-      }
-    }
-  };
-
-  const renderStepField = () => {
-    const field = currentStep.field;
-    const hasError = Boolean(stepError);
-    const errorId = hasError ? `contact-error-${field}` : undefined;
-
-    switch (field) {
-      case 'name':
-        return (
-          <input
-            type="text"
-            id="name"
-            name="name"
-            placeholder="Abebe Bekele"
-            value={formData.name}
-            onChange={(e) => handleChange('name', e.target.value)}
-            onKeyDown={handleStepKeyDown}
-            className={inputClass(hasError)}
-            autoComplete="name"
-            aria-invalid={hasError}
-            aria-describedby={errorId}
-          />
-        );
-      case 'email':
-        return (
-          <input
-            type="email"
-            id="email"
-            name="email"
-            placeholder="you@company.com"
-            value={formData.email}
-            onChange={(e) => handleChange('email', e.target.value)}
-            onKeyDown={handleStepKeyDown}
-            className={inputClass(hasError)}
-            autoComplete="email"
-            aria-invalid={hasError}
-            aria-describedby={errorId}
-          />
-        );
-      case 'projectType':
-        return (
-          <div className="flex flex-col gap-2" role="listbox" aria-label="What type of product do you need?">
-            {PROJECT_TYPE_OPTIONS.map((option) => {
-              const selected = formData.projectType === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  data-choice
-                  role="option"
-                  aria-selected={selected}
-                  onClick={() => {
-                    handleChange('projectType', option.value);
-                    setStepError(null);
-                  }}
-                  className={cn(
-                    'flex w-full items-center justify-between rounded-xl px-4 py-3.5 text-left text-body transition-all duration-150 ease-out active:scale-[0.99]',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-section-alt',
-                    selected
-                      ? 'bg-white font-medium text-heading ring-2 ring-inset ring-primary shadow-[0_1px_2px_rgba(16,24,40,0.06)]'
-                      : 'bg-white/80 text-heading ring-1 ring-inset ring-heading/[0.09] hover:bg-white hover:ring-heading/[0.18]',
-                  )}
-                >
-                  <span>{option.label}</span>
-                  {selected && (
-                    <Check className="h-4 w-4 shrink-0 text-primary" strokeWidth={2} aria-hidden />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        );
-      case 'message':
-        return (
-          <div className="space-y-2">
-            <textarea
-              id="message"
-              name="message"
-              rows={5}
-              placeholder="What are you building and what problem does it solve? A few sentences helps us prepare."
-              value={formData.message}
-              onChange={(e) => handleChange('message', e.target.value)}
-              onKeyDown={handleStepKeyDown}
-              className={cn(inputClass(hasError), 'resize-none leading-relaxed')}
-              aria-invalid={hasError}
-              aria-describedby={errorId}
-            />
-            <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
-              <span>Press Cmd/Ctrl + Enter to continue</span>
-              <span className={messageWords >= MIN_MESSAGE_WORDS ? 'text-heading/70' : undefined}>
-                {messageWords} / {MIN_MESSAGE_WORDS} words min
-              </span>
-            </div>
-          </div>
-        );
-      case 'existingWebsite':
-        return (
-          <input
-            type="url"
-            id="existingWebsite"
-            name="existingWebsite"
-            placeholder="https://yourcompany.com"
-            value={formData.existingWebsite}
-            onChange={(e) => handleChange('existingWebsite', e.target.value)}
-            onKeyDown={handleStepKeyDown}
-            className={inputClass(false)}
-          />
-        );
-      default:
-        return null;
-    }
-  };
-
-  const DirectContactIcons = ({ className }: { className?: string }) => (
-    <div className={cn('flex flex-col items-center gap-4', className)}>
-      <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
-        Or reach us via
-      </p>
-      <ul className="flex items-center justify-center gap-3">
-        {directChannels.map((channel) => (
-          <li key={channel.tooltip} className="group relative overflow-visible">
-            <a
-              href={channel.href}
-              {...(channel.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-              aria-label={channel.tooltip}
-              className={cn(
-                'inline-flex size-12 items-center justify-center rounded-xl bg-white text-heading',
-                'ring-1 ring-inset ring-heading/[0.10] shadow-[0_1px_2px_rgba(16,24,40,0.04)]',
-                'transition-all duration-150 ease-out hover:ring-heading/[0.22] active:scale-[0.96]',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-section-alt',
-              )}
-            >
-              {channel.icon === WhatsAppIcon ? (
-                <WhatsAppIcon className="size-5" />
-              ) : (
-                (() => {
-                  const LucideIcon = channel.icon as typeof Mail;
-                  return <LucideIcon className="size-5" strokeWidth={1.5} aria-hidden />;
-                })()
-              )}
-            </a>
-            <span
-              role="tooltip"
-              className="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] z-50 -translate-x-1/2 origin-top scale-95 whitespace-nowrap rounded-md bg-heading px-2.5 py-1 text-xs font-medium text-white opacity-0 shadow-lg transition-all duration-150 ease-out group-hover:scale-100 group-hover:opacity-100 group-focus-within:scale-100 group-focus-within:opacity-100"
-            >
-              {channel.tooltip}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-
   return (
     <section
       ref={sectionRef}
       id="contact"
-      className="relative bg-section-alt border-t border-heading/[0.06] section-padding scroll-mt-16"
+      className="ink-grain navy-atmosphere-contact relative z-20 -mt-7 sm:-mt-10 rounded-t-[28px] sm:rounded-t-[40px] overflow-hidden shadow-[0_-24px_60px_-24px_rgba(3,8,18,0.28)] pt-20 pb-16 sm:pt-24 sm:pb-24 md:pt-28 md:pb-24 scroll-mt-16"
     >
-      <div ref={ref} className="container mx-auto px-6 max-w-6xl">
-        <div className="mx-auto max-w-xl text-center">
-          <motion.header
+      {/* Subtle hairline zenith rim matching the opening hero canvas */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px"
+        style={{
+          background:
+            'linear-gradient(90deg, transparent 14%, rgba(147, 197, 253, 0.22) 50%, transparent 86%)',
+        }}
+      />
+      <div ref={ref} className="container mx-auto px-6 relative z-10 max-w-6xl">
+        <motion.header
+          initial={{ opacity: 0, y: 10 }}
+          animate={isInView ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.28, ease: easeOutQuint }}
+          className="section-header mx-auto max-w-2xl text-center"
+        >
+          <h2 className="section-title text-h3 sm:text-h2 text-[#F8F9FA]">Ready to build?</h2>
+          <p className="section-lead mx-auto max-w-[56ch] text-[#CBD5E1] leading-[1.6]">
+            You hand us the vision. You get back software you can rely on, and the freedom to focus on sales and growth.
+          </p>
+        </motion.header>
+
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-start lg:gap-12">
+          {/* Left column: Fast Lane */}
+          <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.28, ease: easeOutQuint }}
-            className="section-header"
+            transition={{ duration: 0.28, delay: 0.04, ease: easeOutQuint }}
+            className="surface-card-dark flex flex-col p-6 md:p-8"
           >
-            <h2 className="section-title text-h3 sm:text-h2">
-              {stepIndex === 0 ? 'Start a project' : 'Get in touch'}
-            </h2>
-            <p className="section-lead mx-auto">
-              {stepIndex === 0
-                ? 'Choose what best matches what you are building.'
-                : 'A few short details and we will take it from here.'}
+            <p className="font-mono text-xs font-medium uppercase tracking-[0.1em] text-slate-400">
+              Fast lane
             </p>
-          </motion.header>
+            <h3 className="mt-2 font-display text-h5 font-bold text-[#F8F9FA]">
+              Talk directly with the builders
+            </h3>
+            <p className="mt-2.5 text-sm sm:text-body text-[#CBD5E1] leading-[1.6]">
+              Skip the form and grab a quick slot to walk through your scope, timeline, and fit.
+            </p>
 
-          {submitted ? (
-            <motion.div
-              initial={{ opacity: 0, y: 8, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.22, ease: easeOutQuint }}
-              className="surface-card p-8 md:p-10 text-left"
-              aria-live="polite"
-              role="status"
-            >
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary mb-5">
-                <Check className="h-5 w-5" strokeWidth={2} aria-hidden />
-              </span>
-              <h3 className="text-h4 font-display font-bold text-heading">Inquiry received</h3>
-              <p className="mt-3 text-body text-muted-foreground leading-relaxed">
-                Thanks for reaching out. We&apos;ll review your details and reply within one business day.
-              </p>
-              <button
-                type="button"
-                onClick={() => setSubmitted(false)}
-                className="mt-6 text-action"
+            <div className="mt-7 flex flex-col gap-3">
+              <a
+                href={CONTACT_DIRECT.calendar}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary w-full justify-between gap-2 px-5 focus-visible:ring-offset-[#071124]"
               >
-                Send another inquiry
-              </button>
-            </motion.div>
-          ) : (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.28, delay: 0.04, ease: easeOutQuint }}
-              className="text-left"
-            >
-              {/* Reserved progress slot eliminates vertical layout shift when selecting an option on step 1 */}
-              <div className="mb-6">
-                <div className="mb-2 flex items-center justify-between text-xs font-medium text-muted-foreground tabular-nums">
-                  <span>
-                    Step {stepIndex + 1} of {FORM_STEPS.length}
-                  </span>
-                  <span>{Math.round(progress)}%</span>
-                </div>
-                <div className="h-1 overflow-hidden rounded-full bg-heading/[0.08]">
-                  <motion.div
-                    className="h-full rounded-full bg-heading"
-                    initial={false}
-                    animate={{ width: `${progress}%` }}
-                    transition={{ duration: 0.25, ease: easeOutQuint }}
-                  />
-                </div>
-              </div>
+                <span className="inline-flex items-center gap-2.5">
+                  <Calendar className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
+                  Book a 15-min discovery call
+                </span>
+                <ArrowUpRight className="h-4 w-4 shrink-0 opacity-90" strokeWidth={1.75} aria-hidden />
+              </a>
 
-              {submissionError && (
-                <div
-                  className="mb-6 flex items-start gap-3 rounded-xl bg-destructive/[0.08] px-4 py-3.5 text-sm text-destructive ring-1 ring-inset ring-destructive/20"
-                  role="alert"
-                  aria-live="polite"
-                >
-                  <p className="flex-1 leading-relaxed">{submissionError}</p>
-                  <button
-                    type="button"
-                    onClick={() => setSubmissionError(null)}
-                    className="shrink-0 rounded-md p-1 transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
-                    aria-label="Dismiss error"
-                  >
-                    <X className="size-4" strokeWidth={1.75} />
-                  </button>
-                </div>
-              )}
+              <a
+                href={CONTACT_DIRECT.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-glass w-full justify-between gap-2 px-5 font-medium"
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  <WhatsAppIcon className="h-4 w-4 shrink-0" />
+                  Chat on WhatsApp
+                </span>
+                <ArrowUpRight className="h-4 w-4 shrink-0 opacity-70" strokeWidth={1.75} aria-hidden />
+              </a>
+            </div>
 
-              <input
-                type="text"
-                name="_hp"
-                value={formData._hp}
-                onChange={(e) => handleChange('_hp', e.target.value)}
-                tabIndex={-1}
-                autoComplete="off"
-                className="hidden"
-                aria-hidden
-              />
+            <div className="mt-7 border-t border-white/10 pt-5">
+              <a
+                href={`mailto:${CONTACT_DIRECT.email}`}
+                className="inline-flex items-center gap-2 text-sm text-slate-300 transition-colors duration-150 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+              >
+                <Mail className="h-4 w-4 shrink-0 text-[#FF6E26]" strokeWidth={1.6} aria-hidden />
+                <span>{CONTACT_DIRECT.email}</span>
+              </a>
+            </div>
+          </motion.div>
 
-              <div className="min-h-0">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={currentStep.field}
-                    ref={stepRef}
-                    {...stepMotion}
-                    className="space-y-3"
-                  >
-                    <motion.div
-                      key={`shake-${shakeCount}`}
-                      animate={shakeCount > 0 && stepError ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
-                      transition={{ duration: 0.28, ease: easeOutQuint }}
-                      className="space-y-3"
-                    >
-                      <label
-                        htmlFor={currentStep.field === 'projectType' ? undefined : currentStep.field}
-                        className="block font-sans text-base font-semibold text-heading"
-                      >
-                        {currentStep.question}
-                        {!currentStep.required && (
-                          <span className="ml-2 text-sm font-normal text-muted-foreground">
-                            (optional)
-                          </span>
-                        )}
-                      </label>
-
-                      <div>{renderStepField()}</div>
-
-                      {stepError && (
-                        <p
-                          id={`contact-error-${currentStep.field}`}
-                          className="text-sm font-medium text-destructive"
-                          role="alert"
-                        >
-                          {stepError}
-                        </p>
-                      )}
-                    </motion.div>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-
-              <div className="mt-7 flex items-center justify-between gap-4">
-                {stepIndex > 0 ? (
-                  <button
-                    type="button"
-                    onClick={goBack}
-                    disabled={isSubmitting}
-                    className={cn(
-                      'inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-heading active:scale-[0.97]',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-section-alt',
-                      isSubmitting && 'pointer-events-none opacity-50',
-                    )}
-                  >
-                    Back
-                  </button>
-                ) : (
-                  <span aria-hidden />
-                )}
-
+          {/* Right column: Single-step Project Brief Form */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={isInView ? { opacity: 1, y: 0 } : {}}
+            transition={{ duration: 0.28, delay: 0.08, ease: easeOutQuint }}
+            className="surface-card-dark p-6 md:p-8"
+          >
+            {submitted ? (
+              <div className="py-6 text-left" aria-live="polite" role="status">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-[#FF6E26] ring-1 ring-inset ring-primary/25 mb-5">
+                  <Check className="h-5 w-5" strokeWidth={2} aria-hidden />
+                </span>
+                <h3 className="text-h4 font-display font-bold text-[#F8F9FA]">
+                  Inquiry received
+                </h3>
+                <p className="mt-3 text-body text-[#CBD5E1] leading-[1.6] max-w-[46ch]">
+                  Thanks for reaching out. We&apos;ll review your details and reply within one business day.
+                </p>
                 <button
                   type="button"
-                  onClick={isLastStep ? () => void handleSubmit() : handleContinue}
-                  disabled={isSubmitting}
-                  className={cn(
-                    'btn-primary gap-2 px-7',
-                    isSubmitting && 'cursor-not-allowed opacity-70',
-                  )}
+                  onClick={() => setSubmitted(false)}
+                  className="mt-6 inline-flex min-h-11 items-center text-body font-semibold text-[#FF6E26] underline decoration-[#FF6E26]/40 underline-offset-[0.26em] transition-colors duration-150 hover:text-[#FF8547] hover:decoration-[#FF8547]"
                 >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="size-4 animate-spin" aria-hidden />
-                      Sending…
-                    </>
-                  ) : isLastStep ? (
-                    'Send inquiry'
-                  ) : (
-                    'Continue'
-                  )}
+                  Send another brief
                 </button>
               </div>
-            </motion.div>
-          )}
+            ) : (
+              <form onSubmit={handleSubmit} noValidate className="space-y-6">
+                <div>
+                  <p className="font-mono text-xs font-medium uppercase tracking-[0.1em] text-slate-400">
+                    Project brief
+                  </p>
+                  <p className="mt-1 text-sm text-[#CBD5E1] leading-[1.6]">
+                    Share a few details and we&apos;ll reply within one business day.
+                  </p>
+                </div>
 
-          <DirectContactIcons className="mt-14 pt-10 border-t border-heading/[0.08]" />
+                {submissionError && (
+                  <div
+                    className="flex items-start gap-3 rounded-xl bg-red-500/10 px-4 py-3.5 text-sm text-red-200 ring-1 ring-inset ring-red-400/30"
+                    role="alert"
+                    aria-live="polite"
+                  >
+                    <p className="flex-1 leading-relaxed">{submissionError}</p>
+                    <button
+                      type="button"
+                      onClick={() => setSubmissionError(null)}
+                      className="shrink-0 rounded-md p-1 transition-colors hover:bg-red-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                      aria-label="Dismiss error"
+                    >
+                      <X className="size-4" strokeWidth={1.75} />
+                    </button>
+                  </div>
+                )}
+
+                <input
+                  type="text"
+                  name="_hp"
+                  value={formData._hp}
+                  onChange={(e) => handleChange('_hp', e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  className="hidden"
+                  aria-hidden
+                />
+
+                {/* 1. Project type pills */}
+                <fieldset>
+                  <legend className="mb-2.5 block text-sm font-semibold text-[#F8F9FA]">
+                    What are you building?
+                  </legend>
+                  <div
+                    className="flex flex-wrap gap-2"
+                    role="radiogroup"
+                    aria-label="What are you building?"
+                  >
+                    {PROJECT_TYPE_OPTIONS.map((option) => {
+                      const selected = formData.projectType === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => handleChange('projectType', option.value)}
+                          className={cn(
+                            'inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-all duration-150 ease-out active:scale-[0.97]',
+                            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#071124]',
+                            selected
+                              ? 'bg-primary text-white ring-1 ring-inset ring-primary'
+                              : 'bg-white/[0.06] text-slate-200 ring-1 ring-inset ring-white/[0.12] hover:bg-white/[0.10] hover:text-white',
+                          )}
+                        >
+                          {selected && (
+                            <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden />
+                          )}
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {fieldErrors.projectType && (
+                    <p className="mt-2 text-sm font-medium text-red-400" role="alert">
+                      {fieldErrors.projectType}
+                    </p>
+                  )}
+                </fieldset>
+
+                {/* 2. Name + Email side-by-side on desktop */}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="contact-name"
+                      className="mb-1.5 block text-sm font-semibold text-[#F8F9FA]"
+                    >
+                      Name
+                    </label>
+                    <input
+                      type="text"
+                      id="contact-name"
+                      name="name"
+                      placeholder="Abebe Bekele"
+                      value={formData.name}
+                      onChange={(e) => handleChange('name', e.target.value)}
+                      autoComplete="name"
+                      className={darkInputClass(Boolean(fieldErrors.name))}
+                      aria-invalid={Boolean(fieldErrors.name)}
+                      aria-describedby={fieldErrors.name ? 'contact-error-name' : undefined}
+                    />
+                    {fieldErrors.name && (
+                      <p
+                        id="contact-error-name"
+                        className="mt-1.5 text-sm font-medium text-red-400"
+                        role="alert"
+                      >
+                        {fieldErrors.name}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="contact-email"
+                      className="mb-1.5 block text-sm font-semibold text-[#F8F9FA]"
+                    >
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      id="contact-email"
+                      name="email"
+                      placeholder="you@company.com"
+                      value={formData.email}
+                      onChange={(e) => handleChange('email', e.target.value)}
+                      autoComplete="email"
+                      className={darkInputClass(Boolean(fieldErrors.email))}
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      aria-describedby={fieldErrors.email ? 'contact-error-email' : undefined}
+                    />
+                    {fieldErrors.email && (
+                      <p
+                        id="contact-error-email"
+                        className="mt-1.5 text-sm font-medium text-red-400"
+                        role="alert"
+                      >
+                        {fieldErrors.email}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* 3. Message */}
+                <div>
+                  <label
+                    htmlFor="contact-message"
+                    className="mb-1.5 block text-sm font-semibold text-[#F8F9FA]"
+                  >
+                    Tell us what you&apos;re building and your target timeline
+                  </label>
+                  <textarea
+                    id="contact-message"
+                    name="message"
+                    rows={4}
+                    placeholder="What problem does the product solve, where are you today, and when do you want to launch?"
+                    value={formData.message}
+                    onChange={(e) => handleChange('message', e.target.value)}
+                    className={cn(darkInputClass(Boolean(fieldErrors.message)), 'resize-y leading-relaxed')}
+                    aria-invalid={Boolean(fieldErrors.message)}
+                    aria-describedby={fieldErrors.message ? 'contact-error-message' : undefined}
+                  />
+                  {fieldErrors.message && (
+                    <p
+                      id="contact-error-message"
+                      className="mt-1.5 text-sm font-medium text-red-400"
+                      role="alert"
+                    >
+                      {fieldErrors.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="pt-1">
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className={cn(
+                      'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F8F9FA] px-7 text-body font-semibold text-[#071124] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-all duration-150 ease-out hover:bg-white active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#071124] sm:w-auto sm:min-w-[180px]',
+                      isSubmitting && 'cursor-not-allowed opacity-70',
+                    )}
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="size-4 animate-spin" aria-hidden />
+                        Sending…
+                      </>
+                    ) : (
+                      'Send brief'
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+          </motion.div>
         </div>
       </div>
     </section>

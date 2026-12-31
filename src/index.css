@@ -14,9 +14,9 @@
 @layer base {
   :root {
     /*
-     * Kinet brand tokens (OKLCH, light-first warm Paper + cool Ink family)
-     * Paper: oklch(98.4% 0.004 90)   | Ink: #101828   | Graphite: #475467
-     * Mist:  #f2f4f7                 | Signal: #2f39ba
+     * Kinet brand tokens — Cobalt & Orange Tech Editorial (OKLCH + RGB bridges)
+     * Paper: #FAF9F5 | Ink: #101828 | Midnight Navy: #071124
+     * Orange: #FF5A00 (calmer #FF6E26 on dark) | Cobalt: #1D4E9E | Electric Cobalt: #2563EB
      */
     --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -38,7 +38,9 @@
     --popover: 255 255 255;
     --popover-foreground: 16 24 40;
 
-    --primary: 47 57 186;
+    --primary: 255 90 0;
+    --primary-hover: 229 81 0;
+    --primary-dark-text: 255 110 38;
     --primary-foreground: 255 255 255;
 
     --secondary: 16 24 40;
@@ -47,7 +49,7 @@
     --muted: 242 244 247;
     --muted-foreground: 96 107 125;
 
-    --accent: 47 57 186;
+    --accent: 255 90 0;
     --accent-foreground: 255 255 255;
 
     --destructive: 4 74% 49%;
@@ -55,17 +57,21 @@
 
     --border: 226 229 235;
     --input: 242 244 247;
-    --ring: 47 57 186;
+    --ring: 255 90 0;
 
-    --kinet-deep: 250 249 245;
-    --kinet-midnight: 16 24 40;
-    --kinet-indigo: 47 57 186;
+    --kinet-deep: 7 17 36;
+    --kinet-midnight: 7 17 36;
+    --kinet-indigo: 29 78 158;
+    --kinet-cobalt: 29 78 158;
+    --kinet-cobalt-glow: 37 99 235;
+    --kinet-orange: 255 90 0;
+    --kinet-orange-hover: 229 81 0;
     --kinet-text: 71 84 103;
-    --kinet-nav: 16 24 40;
+    --kinet-nav: 7 17 36;
     --kinet-border: 226 229 235;
-    --kinet-glow: 47 57 186 / 0.18;
+    --kinet-glow: 255 90 0 / 0.22;
 
-    --btn: 17 24 39;
+    --btn: 255 90 0;
   }
 
   /* Light-first: dark utility mirror until a dedicated dark theme ships */
@@ -79,27 +85,32 @@
     --card-foreground: 16 24 40;
     --popover: 255 255 255;
     --popover-foreground: 16 24 40;
-    --primary: 47 57 186;
+    --primary: 255 90 0;
+    --primary-hover: 229 81 0;
     --primary-foreground: 255 255 255;
     --secondary: 16 24 40;
     --secondary-foreground: 255 255 255;
     --muted: 242 244 247;
     --muted-foreground: 96 107 125;
-    --accent: 47 57 186;
+    --accent: 255 90 0;
     --accent-foreground: 255 255 255;
     --destructive: 4 74% 49%;
     --destructive-foreground: 0 0% 100%;
     --border: 226 229 235;
     --input: 242 244 247;
-    --ring: 47 57 186;
-    --kinet-deep: 250 249 245;
-    --kinet-midnight: 16 24 40;
-    --kinet-indigo: 47 57 186;
+    --ring: 255 90 0;
+    --kinet-deep: 7 17 36;
+    --kinet-midnight: 7 17 36;
+    --kinet-indigo: 29 78 158;
+    --kinet-cobalt: 29 78 158;
+    --kinet-cobalt-glow: 37 99 235;
+    --kinet-orange: 255 90 0;
+    --kinet-orange-hover: 229 81 0;
     --kinet-text: 71 84 103;
-    --kinet-nav: 16 24 40;
+    --kinet-nav: 7 17 36;
     --kinet-border: 226 229 235;
-    --kinet-glow: 47 57 186 / 0.18;
-    --btn: 17 24 39;
+    --kinet-glow: 255 90 0 / 0.22;
+    --btn: 255 90 0;
   }
 }
 
@@ -112,6 +123,13 @@
     scroll-behavior: auto;
     overflow-x: clip;
     scrollbar-gutter: stable;
+  }
+
+  /* Eliminate the white reserved scrollbar strip behind the dark full-screen mobile drawer */
+  html[data-mobile-nav='open'] {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+    background-color: #071124;
   }
 
   body {
@@ -280,15 +298,15 @@
     pointer-events: none;
   }
 
-  /* Primary filled action */
+  /* Primary filled action — crisp two-part shadow + top highlight (no neon glow) */
   .btn-primary {
     --btn-color: var(--btn);
     background-color: rgb(var(--btn-color));
     color: rgb(255 255 255);
     box-shadow:
-      0 1px 2px oklch(21% 0.034 263 / 0.18),
-      0 6px 16px -6px oklch(21% 0.034 263 / 0.28),
-      inset 0 1px 0 oklch(100% 0 0 / 0.14);
+      0 1px 2px rgba(7, 17, 36, 0.20),
+      0 6px 16px -6px rgba(7, 17, 36, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
     transition:
       transform 140ms var(--ease-out-quint),
       background-color 160ms var(--ease-out-quint),
@@ -297,15 +315,74 @@
   }
 
   .btn-primary:hover {
-    background-color: oklch(26% 0.036 263);
+    background-color: rgb(var(--kinet-orange-hover));
     box-shadow:
-      0 2px 4px oklch(21% 0.034 263 / 0.20),
-      0 10px 22px -8px oklch(21% 0.034 263 / 0.34),
-      inset 0 1px 0 oklch(100% 0 0 / 0.16);
+      0 2px 4px rgba(7, 17, 36, 0.24),
+      0 10px 22px -8px rgba(7, 17, 36, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.24);
   }
 
   .btn-primary:active {
     transform: scale(0.97);
+  }
+
+  /* Frosted glass button for dark midnight-navy sections */
+  .btn-glass {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: rgb(248 249 250);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition:
+      transform 140ms var(--ease-out-quint),
+      background-color 160ms var(--ease-out-quint),
+      border-color 160ms var(--ease-out-quint);
+    @apply inline-flex items-center justify-center min-h-12 px-6 text-body font-semibold rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#071124];
+  }
+
+  .btn-glass:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+
+  .btn-glass:active {
+    transform: scale(0.97);
+  }
+
+  /* Dark-mode surface ramp (+4.5% white overlay over #071124, inset top edge) */
+  .surface-card-dark {
+    background-color: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: var(--radius-outer);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  }
+
+  @supports (corner-shape: squircle) {
+    .surface-card-dark {
+      corner-shape: squircle;
+    }
+  }
+
+  /* Subtle shimmer skeleton behind lazy screenshots */
+  .image-skeleton {
+    background: linear-gradient(
+      90deg,
+      oklch(94.5% 0.005 260) 0%,
+      oklch(97.5% 0.003 260) 50%,
+      oklch(94.5% 0.005 260) 100%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  }
+
+  .image-skeleton-dark {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0%,
+      rgba(255, 255, 255, 0.09) 50%,
+      rgba(255, 255, 255, 0.04) 100%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.6s ease-in-out infinite;
   }
 
   /* Quiet neutral button */
@@ -350,12 +427,12 @@
   }
 
   .work-marquee-track {
-    animation: work-marquee 56s linear infinite;
+    animation: work-marquee 96s linear infinite;
   }
 
   @media (max-width: 767px) {
     .work-marquee-track {
-      animation-duration: 30s;
+      animation-duration: 54s;
     }
   }
 
@@ -363,25 +440,52 @@
     animation-play-state: paused;
   }
 
-  /* Intentional subtle architectural framing grid restricted to hero edges */
+  /* Dark atmospheric grid overlay for Hero & Contact */
   .hero-field {
     pointer-events: none;
     position: absolute;
-    top: 4rem;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    inset: 0;
     z-index: 0;
     overflow: hidden;
     background-image:
-      linear-gradient(to right, oklch(21% 0.034 263 / 0.055) 1px, transparent 1px),
-      linear-gradient(to bottom, oklch(21% 0.034 263 / 0.055) 1px, transparent 1px);
-    background-size: 32px 32px;
-    mask-image:
-      radial-gradient(ellipse 75% 80% at 50% 42%, transparent 28%, black 88%),
-      linear-gradient(to bottom, black 0%, black 70%, transparent 100%);
-    mask-composite: intersect;
-    -webkit-mask-composite: source-in;
+      linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse 82% 76% at 50% 42%, black 22%, transparent 90%);
+    -webkit-mask-image: radial-gradient(ellipse 82% 76% at 50% 42%, black 22%, transparent 90%);
+  }
+
+  /* Subtle atmospheric light sweeps behind the hero canvas */
+  .hero-aura-cobalt {
+    animation: hero-drift-cobalt 22s ease-in-out infinite alternate;
+  }
+
+  .hero-aura-orange {
+    animation: hero-drift-orange 26s ease-in-out infinite alternate;
+  }
+
+  /* Midnight navy atmospheric canvas with upper-left Cobalt + lower-right Orange glows */
+  .navy-atmosphere {
+    background-color: #071124;
+    background-image:
+      radial-gradient(ellipse 65% 60% at 14% 12%, rgba(29, 78, 158, 0.36) 0%, rgba(37, 99, 235, 0.12) 38%, transparent 72%),
+      radial-gradient(ellipse 58% 54% at 88% 88%, rgba(255, 90, 0, 0.24) 0%, rgba(255, 90, 0, 0.07) 42%, transparent 74%);
+  }
+
+  .navy-atmosphere-contact {
+    background-color: #071124;
+    background-image:
+      radial-gradient(ellipse 60% 58% at 12% 16%, rgba(29, 78, 158, 0.32) 0%, rgba(37, 99, 235, 0.10) 40%, transparent 72%),
+      radial-gradient(ellipse 55% 52% at 90% 90%, rgba(255, 90, 0, 0.22) 0%, rgba(255, 90, 0, 0.06) 44%, transparent 74%);
+  }
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
   }
 }
 
@@ -395,6 +499,28 @@
   }
 }
 
+@keyframes hero-drift-cobalt {
+  0% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(5%, 4%, 0) scale(1.08);
+    opacity: 0.94;
+  }
+}
+
+@keyframes hero-drift-orange {
+  0% {
+    transform: translate3d(4%, 2%, 0) scale(1);
+    opacity: 0.62;
+  }
+  100% {
+    transform: translate3d(-5%, -3%, 0) scale(1.06);
+    opacity: 0.88;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -405,7 +531,11 @@
     scroll-behavior: auto !important;
   }
 
-  .work-marquee-track {
+  .work-marquee-track,
+  .image-skeleton,
+  .image-skeleton-dark,
+  .hero-aura-cobalt,
+  .hero-aura-orange {
     animation: none !important;
   }
 }

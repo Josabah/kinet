@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Project } from '@/data/projects';
 import { cn } from '@/lib/utils';
@@ -8,6 +9,67 @@ type ProjectShowcaseCardProps = {
   decorative?: boolean;
 };
 
+const CardImage = ({
+  src,
+  alt,
+  darkFrame = false,
+}: {
+  src: string;
+  alt: string;
+  darkFrame?: boolean;
+}) => {
+  const imgRef = useRef<HTMLImageElement>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    if (imgRef.current?.complete) {
+      setLoaded(true);
+    }
+  }, [src]);
+
+  return (
+    <div
+      className={cn(
+        'relative h-full w-full',
+        !loaded && (darkFrame ? 'image-skeleton-dark' : 'image-skeleton'),
+      )}
+    >
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+        className={cn(
+          'block h-full w-full object-cover object-top transition-[transform,opacity] duration-500 ease-out-quint group-hover:scale-[1.02]',
+          loaded ? 'opacity-100' : 'opacity-0',
+        )}
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+  );
+};
+
+const useCardSheen = () => {
+  const sheenRef = useRef<HTMLDivElement>(null);
+
+  const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse' || !sheenRef.current) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    sheenRef.current.style.setProperty('--sx', `${e.clientX - rect.left}px`);
+    sheenRef.current.style.setProperty('--sy', `${e.clientY - rect.top}px`);
+    sheenRef.current.style.opacity = '1';
+  };
+
+  const onPointerLeave = () => {
+    if (sheenRef.current) sheenRef.current.style.opacity = '0';
+  };
+
+  return { sheenRef, onPointerMove, onPointerLeave };
+};
+
 const ProjectShowcaseCard = ({
   project,
   variant = 'grid',
@@ -15,6 +77,7 @@ const ProjectShowcaseCard = ({
 }: ProjectShowcaseCardProps) => {
   const isMarquee = variant === 'marquee';
   const isFeatured = variant === 'featured';
+  const { sheenRef, onPointerMove, onPointerLeave } = useCardSheen();
 
   if (isFeatured) {
     return (
@@ -23,40 +86,55 @@ const ProjectShowcaseCard = ({
         tabIndex={decorative ? -1 : undefined}
         className="group block rounded-[24px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-section-alt sm:col-span-2"
       >
-        <article className="surface-card grid gap-6 p-3 sm:p-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:items-center md:gap-8">
-          <div className="surface-card-inner overflow-hidden bg-muted/40 aspect-[16/9]">
-            <img
+        {/* Concentric: 24px outer - 12px padding = 12px inner */}
+        <article
+          onPointerMove={onPointerMove}
+          onPointerLeave={onPointerLeave}
+          className="surface-card relative grid gap-6 overflow-hidden p-3 group-hover:-translate-y-1 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:items-center md:gap-8"
+        >
+          <div
+            ref={sheenRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300"
+            style={{
+              background:
+                'radial-gradient(320px circle at var(--sx, 60%) var(--sy, 40%), rgba(255, 90, 0, 0.055) 0%, rgba(29, 78, 158, 0.025) 48%, transparent 74%)',
+            }}
+          />
+
+          <div className="relative z-10 surface-card-inner overflow-hidden bg-[#081329] aspect-[16/9]">
+            <CardImage
               src={project.heroImage}
               alt={`${project.name} screenshot`}
-              className="block h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.015]"
-              loading="lazy"
-              decoding="async"
+              darkFrame
             />
           </div>
 
-          <div className="flex flex-col px-2 pb-3 pt-1 md:py-4 md:pr-6 md:pl-0">
-            <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
-              {project.category}
-            </p>
-            <h3 className="mt-2 font-display text-h4 font-bold text-heading tracking-[-0.02em]">
+          <div className="relative z-10 flex flex-col px-3 pb-4 pt-1 md:py-5 md:pr-7 md:pl-1">
+            <h3 className="font-display text-h4 sm:text-[1.875rem] font-bold text-heading leading-[1.1] tracking-[-0.025em]">
               {project.name}
             </h3>
-            <p className="mt-3 text-body text-muted-foreground leading-relaxed">
+            <p className="mt-1.5 text-sm font-medium text-muted-foreground">
+              {project.category}
+            </p>
+            <p className="mt-4 text-body text-foreground/85 leading-relaxed max-w-[44ch]">
               {project.summary ?? project.outcome}
             </p>
             {project.metrics && project.metrics.length > 0 && (
-              <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-heading/[0.08] pt-4">
+              <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-4">
                 {project.metrics.slice(0, 4).map((metric) => (
                   <div key={metric.label}>
-                    <dt className="text-xs text-muted-foreground">{metric.label}</dt>
-                    <dd className="mt-0.5 font-display text-base font-bold text-heading tabular-nums">
+                    <dd className="font-display text-lg sm:text-[1.25rem] font-bold leading-none tracking-[-0.02em] text-heading tabular-nums">
                       {metric.value}
                     </dd>
+                    <dt className="mt-1.5 text-xs text-muted-foreground leading-snug">
+                      {metric.label}
+                    </dt>
                   </div>
                 ))}
               </dl>
             )}
-            <span className="mt-6 inline-flex w-fit items-center text-sm font-semibold text-heading underline decoration-heading/25 underline-offset-[0.26em] transition-colors duration-150 group-hover:decoration-heading">
+            <span className="mt-7 inline-flex w-fit items-center text-sm font-semibold text-primary transition-colors duration-150 group-hover:text-[#E55100]">
               Read case study
             </span>
           </div>
@@ -76,49 +154,77 @@ const ProjectShowcaseCard = ({
           : 'rounded-[24px]',
       )}
     >
+      {/* Concentric: marquee 20px = 12px + 8px; grid 24px = 12px + 12px */}
       <article
+        onPointerMove={isMarquee ? undefined : onPointerMove}
+        onPointerLeave={isMarquee ? undefined : onPointerLeave}
         className={cn(
-          'surface-card flex h-full flex-col',
+          'surface-card relative flex h-full flex-col overflow-hidden group-hover:-translate-y-1',
           isMarquee ? 'p-2 rounded-[20px]' : 'p-3',
         )}
       >
+        {!isMarquee && (
+          <div
+            ref={sheenRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300"
+            style={{
+              background:
+                'radial-gradient(280px circle at var(--sx, 50%) var(--sy, 40%), rgba(255, 90, 0, 0.055) 0%, rgba(29, 78, 158, 0.025) 48%, transparent 74%)',
+            }}
+          />
+        )}
+
         <div
           className={cn(
-            'overflow-hidden bg-muted/40 aspect-[16/9]',
+            'relative z-10 overflow-hidden bg-muted/40 aspect-[16/9]',
             isMarquee ? 'rounded-[12px]' : 'surface-card-inner',
           )}
         >
-          <img
+          <CardImage
             src={project.heroImage}
             alt={decorative ? '' : `${project.name} screenshot`}
-            className="block h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.015]"
-            loading="lazy"
-            decoding="async"
           />
         </div>
 
-        <div className={cn('flex flex-1 flex-col', isMarquee ? 'px-2 pb-2 pt-3' : 'px-3 pb-3 pt-4')}>
-          <p className="text-xs font-medium text-muted-foreground">{project.category}</p>
+        <div
+          className={cn(
+            'relative z-10 flex flex-1 flex-col',
+            isMarquee ? 'px-2 pb-2 pt-3' : 'px-3 pb-3 pt-4',
+          )}
+        >
           <h3
             className={cn(
-              'font-display font-bold text-heading tracking-[-0.015em]',
-              isMarquee ? 'mt-1 text-base leading-snug' : 'mt-1.5 text-h5 leading-snug',
+              'font-display font-bold text-heading tracking-[-0.02em]',
+              isMarquee ? 'text-base leading-snug' : 'text-h5 leading-snug',
             )}
           >
             {project.name}
           </h3>
+          <p className={cn('text-muted-foreground', isMarquee ? 'mt-0.5 text-xs' : 'mt-1 text-sm')}>
+            {project.category}
+          </p>
           {!isMarquee && project.metrics && project.metrics.length >= 2 && (
-            <div className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1 border-t border-heading/[0.07] pt-3 text-xs sm:text-sm tabular-nums">
+            <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-3">
               {project.metrics.slice(0, 2).map((metric) => (
-                <span key={metric.label} className="text-muted-foreground">
-                  <strong className="font-semibold text-heading">{metric.value}</strong>{' '}
-                  {metric.label}
-                </span>
+                <div key={metric.label}>
+                  <dd className="font-display text-[1.125rem] font-bold leading-none tracking-[-0.02em] text-heading tabular-nums">
+                    {metric.value}
+                  </dd>
+                  <dt className="mt-1.5 text-xs text-muted-foreground leading-snug">
+                    {metric.label}
+                  </dt>
+                </div>
               ))}
-            </div>
+            </dl>
+          )}
+          {!isMarquee && (!project.metrics || project.metrics.length < 2) && (
+            <p className="mt-4 text-sm text-muted-foreground leading-relaxed line-clamp-2">
+              {project.summary ?? project.outcome}
+            </p>
           )}
           {!isMarquee && (
-            <span className="mt-auto pt-4 inline-flex w-fit items-center text-sm font-medium text-heading/75 transition-colors duration-150 group-hover:text-heading">
+            <span className="mt-auto pt-6 inline-flex w-fit items-center text-sm font-medium text-heading/70 transition-colors duration-150 group-hover:text-primary">
               Read case study
             </span>
           )}

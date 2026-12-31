@@ -2,6 +2,7 @@ type ProjectScreenshot = {
   src: string;
   alt: string;
   caption?: string;
+  wide?: boolean;
 };
 
 export type ProjectMetric = {
@@ -55,9 +56,9 @@ export const projects: Project[] = [
       'Tailwind CSS',
     ],
     metrics: [
-      { value: '12,150+', label: 'Registered students' },
-      { value: '4,007', label: 'Paying learners' },
-      { value: '41.7%', label: 'Recent conversion' },
+      { value: '15,686', label: 'Registered students' },
+      { value: '6,080', label: 'Paid users' },
+      { value: '39%', label: 'Purchase rate' },
       { value: '590+', label: 'Passing tests' },
     ],
     summary:
@@ -67,7 +68,7 @@ export const projects: Project[] = [
     built:
       'Led full-stack web, mobile API, and edge video infrastructure across Laravel, MySQL, and a Flutter Android app (com.havan.app). Built 5 MB chunked faststart uploads to bypass Cloudflare POST ceilings, a Cloudflare Worker/R2/D1 encrypted HLS pipeline, pre-computed entitlement tables, timed competitions with standard ranking, and a co-built Telegram referral bot.',
     outcome:
-      'Scaled to 12,150+ students, 4,007 paying learners, and 3,338+ paid orders across 12+ universities. The Telegram referral bot drove 17,000+ subscribers and 4,500+ invites in six months, backed by 590 passing automated tests (2,824 assertions).',
+      'Scaled to 15,686 registered students and 6,080 paid users (39% purchase rate) across 12+ universities. The Telegram referral bot drove 17,000+ subscribers and 4,500+ invites in six months, backed by 590 passing automated tests (2,824 assertions).',
     highlights: [
       'Chunked 5 MB faststart upload pipeline bypassing PHP limits and Cloudflare 100 MB POST ceilings, paired with encrypted HLS edge streaming (151 MB MP4 compressed to 32 MB across 129 segments).',
       'Materialized package entitlement reconciliation (access:reconcile) so catalog updates propagate automatically while honoring explicit admin revocations.',
@@ -79,6 +80,12 @@ export const projects: Project[] = [
         src: '/projects/havanacademy/hero.png',
         alt: 'Havan Academy web dashboard and Android app poster',
         caption: 'Unified student experience across web LMS and live Android app.',
+      },
+      {
+        src: '/projects/havanacademy/admin-dashboard.png',
+        alt: 'Havan Academy admin dashboard showing live reach and conversion metrics',
+        caption: 'Admin console tracking 15,686 registered students, 6,080 paid users (39% conversion), granted entitlements, and top campuses.',
+        wide: true,
       },
       {
         src: '/projects/havanacademy/dashboard.png',
@@ -94,6 +101,21 @@ export const projects: Project[] = [
         src: '/projects/havanacademy/exam-center.png',
         alt: 'Havan Academy Exam Center catalog',
         caption: 'Filterable Exam Center spanning Freshman, EUEE, UAT, COC, GAT, SAT, and Exit tracks.',
+      },
+      {
+        src: '/projects/havanacademy/admin-curriculum.png',
+        alt: 'Havan Academy freshman curriculum mapper across 76 campuses',
+        caption: 'Campus-level freshman curriculum mapper covering 76 universities with Social/Natural toggles and Excel import/export.',
+      },
+      {
+        src: '/projects/havanacademy/admin-lessons.png',
+        alt: 'Havan Academy course video lessons manager',
+        caption: 'Video lesson pipeline showing encoded sizes, durations, and linked question and note counts per lecture.',
+      },
+      {
+        src: '/projects/havanacademy/admin-competition.png',
+        alt: 'Havan Academy competition builder and question bank',
+        caption: 'Competition builder showing timed test configuration, 57 live attempts, and highlighted answer validation.',
       },
     ],
     mobileScreenshots: [
@@ -155,6 +177,12 @@ export const projects: Project[] = [
         caption: 'University directory paired with the active propositional logic exam runner.',
       },
       {
+        src: '/projects/freshmanexam/admin-dashboard.png',
+        alt: 'FreshmanExam admin operations dashboard',
+        caption: 'Operations dashboard unifying 8,373 students, 1,031 paid accounts, 7-day revenue trends, review queues, and campus distribution.',
+        wide: true,
+      },
+      {
         src: '/projects/freshmanexam/universities.png',
         alt: 'FreshmanExam university directory',
         caption: 'Campus directory with verified course and chapter counts across Ethiopian universities.',
@@ -168,6 +196,21 @@ export const projects: Project[] = [
         src: '/projects/freshmanexam/leaderboard.png',
         alt: 'FreshmanExam live student leaderboard',
         caption: 'First-wins accuracy leaderboard driving daily student engagement.',
+      },
+      {
+        src: '/projects/freshmanexam/admin-math-builder.png',
+        alt: 'FreshmanExam exam builder with rendered KaTeX equation',
+        caption: 'Hierarchical university-to-exam question builder with live KaTeX math rendering and structured parts.',
+      },
+      {
+        src: '/projects/freshmanexam/admin-import-review.png',
+        alt: 'FreshmanExam CSV import validation staging view',
+        caption: 'CSV import review pipeline flagging chapter mismatches across 54 staged questions before publishing.',
+      },
+      {
+        src: '/projects/freshmanexam/admin-universities.png',
+        alt: 'FreshmanExam multi-university catalog directory',
+        caption: 'Multi-university catalog tracking official crests, course totals, chapters, and question volume per campus.',
       },
     ],
   },
@@ -256,6 +299,21 @@ export const projects: Project[] = [
         src: '/projects/entrancemodel/web-hero.png',
         alt: 'Entrance Model full landing hero',
         caption: 'Unclipped landing hero with headline, stream actions, and custom ESSLCE illustration.',
+      },
+      {
+        src: '/projects/entrancemodel/admin-exams.png',
+        alt: 'Entrance Model admin exams catalog split by stream',
+        caption: 'Admin exam catalog organized by Natural Science and Social Science with live exam and question counts.',
+      },
+      {
+        src: '/projects/entrancemodel/admin-exam-builder.png',
+        alt: 'Entrance Model Grade 12 entrance exam builder with KaTeX math',
+        caption: 'Grade 12 exam editor mirroring official ESSLCE instruction blocks, parts, and rendered KaTeX equations.',
+      },
+      {
+        src: '/projects/entrancemodel/admin-blogs.png',
+        alt: 'Entrance Model admin editorial CMS with published study guides',
+        caption: 'Editorial CMS for publishing illustrated ESSLCE study guides and platform announcements.',
       },
     ],
     mobileScreenshots: [

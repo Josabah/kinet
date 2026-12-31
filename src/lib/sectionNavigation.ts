@@ -8,7 +8,7 @@ const PATH_TO_SECTION_ID: Record<string, string> = {
   '/contact': 'contact',
 };
 
-const HEADER_OFFSET_PX = 64;
+const HEADER_OFFSET_PX = 84;
 const SECTION_WAIT_MS = 1500;
 
 let scrollGeneration = 0;

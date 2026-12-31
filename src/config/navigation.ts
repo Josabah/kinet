@@ -1,9 +1,9 @@
 export const primaryNavLinks = [
-  { label: 'Projects', to: '/projects' },
-  { label: 'Writing', to: '/blogs' },
   { label: 'Services', to: '/services' },
   { label: 'Process', to: '/process' },
+  { label: 'Projects', to: '/projects' },
   { label: 'FAQ', to: '/faq' },
+  { label: 'Writing', to: '/blogs' },
 ] as const;
 
 export const footerNavLinks = [...primaryNavLinks] as const;

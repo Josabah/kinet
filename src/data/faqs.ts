@@ -5,43 +5,43 @@ export interface FaqItem {
 
 export const faqs: FaqItem[] = [
   {
-    question: 'How long does a project take?',
+    question: 'How fast do you ship?',
     answer:
-      "Most projects take between 6–16 weeks, depending on complexity. We'll define milestones before development begins.",
-  },
-  {
-    question: 'Can you work with our existing team?',
-    answer:
-      'Yes. We often join founders, in-house teams, and designers as part of the product work.',
-  },
-  {
-    question: 'How much does a project typically cost?',
-    answer:
-      "Every product is different. After a discovery call, we'll give you a clear proposal with scope, timeline, and pricing. No surprises.",
-  },
-  {
-    question: 'Who do you work with?',
-    answer:
-      'Founders building a technology company around a problem they believe software can solve. And founders who already have a business and want that offering delivered through a product.',
+      'Most MVPs and v1 products ship in 3 to 6 weeks, depending on scope. We use AI-native workflows to move fast without cutting corners on architecture or testing.',
   },
   {
     question: 'What happens after launch?',
     answer:
-      "Launch is the beginning, not the end. We stay available for improvements, maintenance, and future iterations as your product evolves.",
+      'We stand behind our work with 30 days of free post-launch maintenance. After that, you can keep us on for new features and iterations, or take full ownership of the codebase.',
   },
   {
-    question: 'Can you work with our existing technology?',
+    question: 'Who do you work with?',
     answer:
-      "Usually, yes. We prefer modern technologies, but we're comfortable joining existing products when it makes sense.",
+      'Serious founders launching a new product, scaling an existing business into software, or rebuilding clunky apps that are holding them back.',
+  },
+  {
+    question: 'How are you different from a traditional agency or freelancers?',
+    answer:
+      'Agencies bury you in layers, slow timelines, and junior handoffs. Freelancers disappear or ship fragile code. We are a small, handpicked team of designers and engineers who take full ownership from UI/UX to deployment.',
+  },
+  {
+    question: 'How much does a project cost?',
+    answer:
+      'Every product is different. After a short call, we send a clear proposal with fixed milestones, timeline, and pricing. No hourly padding and no surprises.',
+  },
+  {
+    question: 'Can you work with our existing codebase or team?',
+    answer:
+      'Yes. We regularly step in to rebuild fragile products, ship new mobile apps alongside an existing backend, or work directly with your in-house team.',
   },
   {
     question: 'Do you sign NDAs?',
     answer:
-      "Absolutely. If your project requires one, we're happy to sign before discussing the details.",
+      'Yes. If your product requires one, we are happy to sign before you share the details.',
   },
   {
     question: 'How do we get started?',
     answer:
-      "Book a discovery call. We'll understand your product, discuss goals, and recommend the best path forward.",
+      'Book a 15-minute discovery call or send us a short brief below. We reply within one business day.',
   },
 ];

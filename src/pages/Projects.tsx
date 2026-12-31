@@ -1,11 +1,10 @@
-import { useCallback, useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ProjectShowcaseCard from '@/components/projects/ProjectShowcaseCard';
 import SeoHead from '@/components/SeoHead';
-import { useAutoAdvanceTabs } from '@/hooks/useAutoAdvanceTabs';
 import { projects, type ProjectGroup } from '@/data/projects';
 import { pageSeo } from '@/config/seo';
 import { buildProjectsCollectionJsonLd } from '@/lib/seoJsonLd';
@@ -21,34 +20,15 @@ const FILTERS: { id: FilterId; label: string }[] = [
   { id: 'web-media', label: 'Web & Media' },
 ];
 
-const FILTER_IDS = FILTERS.map((filter) => filter.id);
-const FILTER_TAB_INTERVAL_MS = 5000;
 const easeOutQuint = [0.22, 1, 0.36, 1] as const;
 
 const Projects = () => {
   const [activeFilter, setActiveFilter] = useState<FilterId>('all');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const handleAutoFilter = useCallback((id: FilterId) => {
-    setActiveFilter(id);
-  }, []);
-
-  const { isProgressActive, markInteracted, pauseProps } = useAutoAdvanceTabs({
-    items: FILTER_IDS,
-    activeId: activeFilter,
-    onChange: handleAutoFilter,
-    intervalMs: FILTER_TAB_INTERVAL_MS,
-  });
-
-  const handleFilterSelect = (id: FilterId) => {
-    markInteracted();
-    setActiveFilter(id);
-  };
-
   const handleFilterKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
     event.preventDefault();
-    markInteracted();
     const delta = event.key === 'ArrowRight' ? 1 : -1;
     const nextIndex = (index + delta + FILTERS.length) % FILTERS.length;
     setActiveFilter(FILTERS[nextIndex].id);
@@ -83,7 +63,6 @@ const Projects = () => {
               <div
                 role="tablist"
                 aria-label="Filter projects by category"
-                {...pauseProps}
                 className="inline-flex flex-wrap items-center justify-center gap-1 rounded-2xl bg-section-alt p-1.5 ring-1 ring-inset ring-heading/[0.08]"
               >
                 {FILTERS.map((filter, index) => {
@@ -98,10 +77,10 @@ const Projects = () => {
                       role="tab"
                       aria-selected={isActive}
                       tabIndex={isActive ? 0 : -1}
-                      onClick={() => handleFilterSelect(filter.id)}
+                      onClick={() => setActiveFilter(filter.id)}
                       onKeyDown={(e) => handleFilterKeyDown(e, index)}
                       className={cn(
-                        'relative isolate inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        'relative isolate inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-medium whitespace-nowrap transition-colors duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                         isActive ? 'text-heading' : 'text-muted-foreground hover:text-heading',
                       )}
                     >
@@ -110,18 +89,7 @@ const Projects = () => {
                           layoutId="projects-filter-pill"
                           transition={{ duration: 0.22, ease: easeOutQuint }}
                           className="absolute inset-0 -z-10 overflow-hidden rounded-xl bg-white shadow-[0_1px_2px_rgba(16,24,40,0.06),0_0_0_1px_rgba(16,24,40,0.08)]"
-                        >
-                          {isProgressActive && (
-                            <motion.span
-                              key={`${filter.id}-progress`}
-                              initial={{ scaleX: 0 }}
-                              animate={{ scaleX: 1 }}
-                              transition={{ duration: FILTER_TAB_INTERVAL_MS / 1000, ease: 'linear' }}
-                              className="absolute bottom-0 left-0 right-0 h-[2px] origin-left bg-heading"
-                              aria-hidden
-                            />
-                          )}
-                        </motion.span>
+                        />
                       )}
                       {filter.label}
                     </button>
@@ -130,15 +98,33 @@ const Projects = () => {
               </div>
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2 lg:gap-6">
-              {visibleProjects.map((project, index) => (
-                <ProjectShowcaseCard
-                  key={project.slug}
-                  project={project}
-                  variant={activeFilter === 'all' && index === 0 ? 'featured' : 'grid'}
-                />
-              ))}
-            </div>
+            {visibleProjects.length === 0 ? (
+              <div className="surface-card mx-auto max-w-md p-8 text-center">
+                <p className="font-display text-h6 font-bold text-heading">
+                  No projects in this category yet
+                </p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Browse the full portfolio to see our shipped platforms and apps.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveFilter('all')}
+                  className="btn-quiet mt-5"
+                >
+                  Show all projects
+                </button>
+              </div>
+            ) : (
+              <div className="grid gap-5 sm:grid-cols-2 lg:gap-6">
+                {visibleProjects.map((project, index) => (
+                  <ProjectShowcaseCard
+                    key={project.slug}
+                    project={project}
+                    variant={activeFilter === 'all' && index === 0 ? 'featured' : 'grid'}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </section>
 

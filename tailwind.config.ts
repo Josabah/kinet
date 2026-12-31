@@ -19,6 +19,9 @@ export default {
         display: ['Plus Jakarta Sans', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
       },
+      transitionTimingFunction: {
+        'out-quint': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
       fontSize: {
         body: ['1rem', { lineHeight: '1.5', letterSpacing: '0' }],
         lead: ['1.25rem', { lineHeight: '1.5', letterSpacing: '0' }],
@@ -74,6 +77,10 @@ export default {
           deep: "rgb(var(--kinet-deep) / <alpha-value>)",
           midnight: "rgb(var(--kinet-midnight) / <alpha-value>)",
           indigo: "rgb(var(--kinet-indigo) / <alpha-value>)",
+          cobalt: "rgb(var(--kinet-cobalt) / <alpha-value>)",
+          "cobalt-glow": "rgb(var(--kinet-cobalt-glow) / <alpha-value>)",
+          orange: "rgb(var(--kinet-orange) / <alpha-value>)",
+          "orange-hover": "rgb(var(--kinet-orange-hover) / <alpha-value>)",
           text: "rgb(var(--kinet-text) / <alpha-value>)",
           nav: "rgb(var(--kinet-nav) / <alpha-value>)",
         },

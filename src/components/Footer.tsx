@@ -13,20 +13,25 @@ const Footer = () => {
   const handleSectionNav = useSectionNav();
 
   return (
-    <footer className="ink-grain bg-kinet-nav border-t border-white/[0.08] py-14">
+    <footer className="ink-grain bg-[#071124] border-t border-white/10 py-14">
       <div className="container mx-auto max-w-6xl px-6">
         <div className="flex flex-col items-center justify-center gap-6 text-center">
-          <Link
-            to="/"
-            onClick={() => handleSectionNav('/')}
-            className="min-h-14 inline-flex items-center opacity-95 hover:opacity-100 transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-md"
-          >
-            <img
-              src="/kinet-logo-lockup.svg"
-              alt="Kinet Solutions"
-              className="h-14 w-auto brightness-0 invert"
-            />
-          </Link>
+          <div className="flex flex-col items-center gap-2.5">
+            <Link
+              to="/"
+              onClick={() => handleSectionNav('/')}
+              className="min-h-14 inline-flex items-center opacity-95 hover:opacity-100 transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-md"
+            >
+              <img
+                src="/kinet-logo-lockup.svg"
+                alt="Kinet Solutions"
+                className="h-14 w-auto brightness-0 invert"
+              />
+            </Link>
+            <p className="text-sm text-white/60">
+              Reliable web &amp; mobile apps for serious founders.
+            </p>
+          </div>
 
           <nav
             aria-label="Footer"

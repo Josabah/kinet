@@ -1,115 +1,141 @@
 import { useRef } from 'react';
-import { motion, useInView } from 'framer-motion';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
 
 const easeOutQuint = [0.22, 1, 0.36, 1] as const;
 
-type Step = {
-  number: string;
+type Phase = {
+  index: string;
   title: string;
   description: string;
-  deliverable: string;
 };
 
-const steps: Step[] = [
+const phases: Phase[] = [
   {
-    number: '01',
-    title: 'Understand',
+    index: '01',
+    title: 'Lock the Scope',
     description:
-      'Every product starts with clarity. We take the time to understand your business, users, and constraints before proposing solutions.',
-    deliverable: 'Shared brief & success criteria',
+      'We skip bloated discovery decks. One focused session aligns us on your customers, core features, and architecture so we can start building right away.',
   },
   {
-    number: '02',
-    title: 'Shape',
+    index: '02',
+    title: 'Clickable Prototype First',
     description:
-      'Together, we define scope, sequence priorities, and settle the technical choices that will support growth after launch.',
-    deliverable: 'Scope, architecture & milestone plan',
+      'We turn your idea into an interactive prototype right away, so you can click through real screens and flows before we write a single line of production code.',
   },
   {
-    number: '03',
-    title: 'Design',
+    index: '03',
+    title: 'AI-Native Engineering',
     description:
-      'We work through flows, hierarchy, and real edge-case states early so engineering begins with conviction instead of guesswork.',
-    deliverable: 'Interactive prototype & UI system',
+      'Our engineers use AI-native workflows to clear out boilerplate and ship tested, production-grade code in a fraction of the usual time, with live staging links along the way.',
   },
   {
-    number: '04',
-    title: 'Engineer',
+    index: '04',
+    title: 'Launch & 30-Day Cover',
     description:
-      "We build with maintainability, speed, and security in mind. Every decision is made for the product you'll still be running years from now.",
-    deliverable: 'Production codebase & staging builds',
-  },
-  {
-    number: '05',
-    title: 'Refine',
-    description:
-      'Quality is not bolted on at the end. Every release is tested across desktop, mobile, and non-ideal states before it reaches users.',
-    deliverable: 'QA pass, performance & polish review',
-  },
-  {
-    number: '06',
-    title: 'Launch & partner',
-    description:
-      'Release day is not the finish line. We stay available to support your team, respond to real usage, and ship what comes next.',
-    deliverable: 'Deployment, handover & ongoing support',
+      'We ship to production, hand over full ownership of the codebase, and stay on for 30 days of free post-launch maintenance so you can stay focused on sales.',
   },
 ];
 
-const Process = () => {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, amount: 0.12 });
+const ProcessCard = ({
+  phase,
+  index,
+  isInView,
+}: {
+  phase: Phase;
+  index: number;
+  isInView: boolean;
+}) => {
+  const sheenRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = useReducedMotion();
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (prefersReducedMotion || e.pointerType !== 'mouse' || !sheenRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    sheenRef.current.style.setProperty('--px', `${e.clientX - rect.left}px`);
+    sheenRef.current.style.setProperty('--py', `${e.clientY - rect.top}px`);
+    sheenRef.current.style.opacity = '1';
+  };
+
+  const handlePointerLeave = () => {
+    if (sheenRef.current) sheenRef.current.style.opacity = '0';
+  };
 
   return (
-    <section id="process" className="section-padding relative bg-background scroll-mt-16">
-      <div ref={ref} className="container mx-auto max-w-6xl px-6">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-16 xl:gap-20">
-          <motion.header
-            initial={{ opacity: 0, y: 10 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.28, ease: easeOutQuint }}
-            className="lg:sticky lg:top-28 lg:self-start"
-          >
-            <h2 className="section-title text-h3 sm:text-h2">How we work</h2>
-            <p className="text-body font-medium text-heading sm:text-lead">
-              Thoughtful by design. Reliable by engineering.
-            </p>
-            <p className="mt-3 section-lead max-w-[38ch]">
-              Every product is different, but the discipline stays the same from first call through release.
-            </p>
-          </motion.header>
+    <motion.article
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+      animate={isInView ? { opacity: 1, y: 0 } : {}}
+      transition={{
+        duration: 0.34,
+        delay: prefersReducedMotion ? 0 : 0.05 + index * 0.06,
+        ease: easeOutQuint,
+      }}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      className="surface-card group relative overflow-hidden p-7 sm:p-8 flex flex-col text-left hover:-translate-y-1"
+    >
+      {/* Subtle pointer-follow amber/cobalt sheen matching the stage cards above */}
+      <div
+        ref={sheenRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300"
+        style={{
+          background:
+            'radial-gradient(280px circle at var(--px, 50%) var(--py, 30%), rgba(255, 90, 0, 0.06) 0%, rgba(29, 78, 158, 0.03) 48%, transparent 74%)',
+        }}
+      />
 
-          <ol className="m-0 list-none p-0 divide-y divide-heading/[0.10] border-y border-heading/[0.10]">
-            {steps.map((step, index) => (
-              <motion.li
-                key={step.number}
-                initial={{ opacity: 0, y: 8 }}
-                animate={isInView ? { opacity: 1, y: 0 } : {}}
-                transition={{
-                  duration: 0.26,
-                  delay: Math.min(index * 0.04, 0.2),
-                  ease: easeOutQuint,
-                }}
-                className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-4 py-6 sm:grid-cols-[3.25rem_minmax(0,1fr)] sm:gap-6 sm:py-7"
-              >
-                <span className="font-mono text-sm font-medium text-muted-foreground tabular-nums pt-1">
-                  {step.number}
-                </span>
-                <div className="min-w-0">
-                  <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                    <h3 className="font-display text-h5 font-bold text-heading">
-                      {step.title}
-                    </h3>
-                    <span className="text-xs font-medium text-muted-foreground shrink-0">
-                      {step.deliverable}
-                    </span>
-                  </div>
-                  <p className="mt-2 max-w-[54ch] text-body text-muted-foreground leading-relaxed">
-                    {step.description}
-                  </p>
-                </div>
-              </motion.li>
-            ))}
-          </ol>
+      {/* Quiet sculpted ghost numeral in the upper-right corner */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute -top-2 right-5 font-display text-[4.5rem] sm:text-[5.25rem] font-extrabold leading-none tracking-[-0.05em] text-heading/[0.035] tabular-nums transition-[color,transform] duration-500 ease-out-quint group-hover:-translate-y-1 group-hover:text-primary/[0.08]"
+      >
+        {phase.index}
+      </span>
+
+      <h3 className="relative z-10 font-display text-xl font-semibold text-heading tracking-[-0.015em]">
+        {phase.title}
+      </h3>
+      <p className="relative z-10 mt-2.5 text-foreground leading-relaxed max-w-[46ch]">
+        {phase.description}
+      </p>
+    </motion.article>
+  );
+};
+
+const Process = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  const isInView = useInView(ref, { once: true, amount: 0.12 });
+  const prefersReducedMotion = useReducedMotion();
+
+  return (
+    <section
+      id="process"
+      className="relative z-10 -mt-7 sm:-mt-10 bg-background pt-24 pb-24 sm:pt-28 sm:pb-28 md:pt-32 md:pb-32 scroll-mt-16"
+    >
+      <div ref={ref} className="container mx-auto max-w-6xl px-6">
+        <motion.header
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+          animate={isInView ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.28, ease: easeOutQuint }}
+          className="mx-auto max-w-2xl text-center section-header"
+        >
+          <h2 className="section-title text-h3 sm:text-h2">
+            How we build this fast.
+          </h2>
+          <p className="section-lead mx-auto max-w-[54ch] text-balance">
+            We pair senior engineering with AI-native workflows to cut the drag without compromising quality.
+          </p>
+        </motion.header>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {phases.map((phase, index) => (
+            <ProcessCard
+              key={phase.index}
+              phase={phase}
+              index={index}
+              isInView={isInView}
+            />
+          ))}
         </div>
       </div>
     </section>

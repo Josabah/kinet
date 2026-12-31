@@ -10,6 +10,7 @@ import random
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = "/Users/josaba/Projects/products/kinet"
+V4 = f"{ROOT}/research/captures/v4"
 V3 = f"{ROOT}/research/captures/v3"
 V2 = f"{ROOT}/research/captures/v2"
 V1 = f"{ROOT}/research/captures"
@@ -381,4 +382,126 @@ save_poster(bg, f"{PUB}/brije/hero.png")
 stage_single(f"{LEG}/brije/brand-dashboard.png", f"{PUB}/brije/brand-dashboard.png", "#ECE6DF", "#F9F7F4", seed=92)
 stage_single(f"{LEG}/brije/creator-dashboard.png", f"{PUB}/brije/creator-dashboard.png", "#ECE6DF", "#F9F7F4", seed=93)
 
-print("ALL 33 POSTERS COMPOSED!")
+
+# ============================================================
+# 10. ADMIN CONSOLES (v4) — Havan Academy, FreshmanExam, Entrance Model
+# ============================================================
+# Havan Academy admin (4 curated views)
+stage_single(
+    f"{V4}/ha-admin-dashboard.png",
+    f"{PUB}/havanacademy/admin-dashboard.png",
+    "#0B1442",
+    "#1B2E7A",
+    dark_chrome=True,
+    crop_frac=(0.0, 0.0, 0.976, 0.808),
+    max_w=1380,
+    max_h=792,
+    seed=101,
+)
+stage_single(
+    f"{V4}/ha-admin-curriculum.png",
+    f"{PUB}/havanacademy/admin-curriculum.png",
+    "#E6EBF5",
+    "#F7F8FC",
+    crop_frac=(0.0, 0.0, 0.992, 0.920),
+    max_w=1380,
+    max_h=792,
+    seed=102,
+)
+stage_single(
+    f"{V4}/ha-admin-lessons.png",
+    f"{PUB}/havanacademy/admin-lessons.png",
+    "#E6EBF5",
+    "#F7F8FC",
+    crop_frac=(0.0, 0.0, 0.976, 0.935),
+    max_w=1380,
+    max_h=792,
+    seed=103,
+)
+stage_single(
+    f"{V4}/ha-admin-competition.png",
+    f"{PUB}/havanacademy/admin-competition.png",
+    "#E6EBF5",
+    "#F7F8FC",
+    crop_frac=(0.0, 0.0, 0.976, 0.912),
+    max_w=1380,
+    max_h=792,
+    seed=104,
+)
+
+# FreshmanExam admin — unified executive dashboard (top KPIs + bottom trends/catalog, zero handle)
+fe_top = clean_crop(f"{V4}/fe-admin-dashboard-top.png", crop_frac=(0.172, 0.172, 0.986, 0.372))
+fe_bot = clean_crop(f"{V4}/fe-admin-dashboard-bottom.png", crop_frac=(0.172, 0.095, 0.986, 0.880))
+fe_merged = Image.new("RGB", (fe_top.size[0], fe_top.size[1] + fe_bot.size[1]), (248, 250, 252))
+fe_merged.paste(fe_top, (0, 0))
+fe_merged.paste(fe_bot, (0, fe_top.size[1]))
+bg = make_backdrop("#0B1442", "#1B2E7A", seed=111)
+fe_win = make_window(fe_merged, 1260, max_h=792, dark_chrome=True, radius=16, bar_h=28)
+paste_shadowed(bg, fe_win, ((W - fe_win.size[0]) // 2, (H - fe_win.size[1]) // 2), radius=16, cast_alpha=125)
+save_poster(bg, f"{PUB}/freshmanexam/admin-dashboard.png")
+
+stage_single(
+    f"{V4}/fe-admin-math-builder.png",
+    f"{PUB}/freshmanexam/admin-math-builder.png",
+    "#E5E9F3",
+    "#F7F8FC",
+    crop_frac=(0.0, 0.0, 0.988, 0.870),
+    max_w=1380,
+    max_h=792,
+    seed=112,
+)
+stage_single(
+    f"{V4}/fe-admin-import-review.png",
+    f"{PUB}/freshmanexam/admin-import-review.png",
+    "#E5E9F3",
+    "#F7F8FC",
+    crop_frac=(0.0, 0.0, 0.988, 0.985),
+    max_w=1380,
+    max_h=792,
+    seed=113,
+)
+stage_single(
+    f"{V4}/fe-admin-universities.png",
+    f"{PUB}/freshmanexam/admin-universities.png",
+    "#E5E9F3",
+    "#F7F8FC",
+    crop_frac=(0.0, 0.0, 0.988, 0.862),
+    max_w=1380,
+    max_h=792,
+    seed=114,
+)
+
+# Entrance Model admin (3 curated views — 1 existing + 3 new = 2x2 grid)
+stage_single(
+    f"{V4}/em-admin-exams.png",
+    f"{PUB}/entrancemodel/admin-exams.png",
+    "#E5E9F3",
+    "#F7F8FC",
+    crop_frac=(0.0, 0.0, 0.988, 0.985),
+    max_w=1380,
+    max_h=792,
+    seed=121,
+)
+stage_single(
+    f"{V4}/em-admin-exam-builder.png",
+    f"{PUB}/entrancemodel/admin-exam-builder.png",
+    "#080E38",
+    "#192673",
+    dark_chrome=True,
+    crop_frac=(0.0, 0.0, 0.988, 0.914),
+    max_w=1380,
+    max_h=792,
+    seed=122,
+)
+stage_single(
+    f"{V4}/em-admin-blogs.png",
+    f"{PUB}/entrancemodel/admin-blogs.png",
+    "#E5E9F3",
+    "#F7F8FC",
+    crop_frac=(0.0, 0.0, 0.988, 0.618),
+    max_w=1380,
+    max_h=792,
+    seed=123,
+)
+
+print("ALL 44 POSTERS COMPOSED!")

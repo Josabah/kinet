@@ -176,7 +176,10 @@ const ProjectCaseStudy = () => {
                 }
               >
                 {project.screenshots.slice(1).map((shot) => (
-                  <figure key={shot.src} className="surface-card p-3 flex flex-col">
+                  <figure
+                    key={shot.src}
+                    className={`surface-card p-3 flex flex-col${shot.wide ? ' md:col-span-2' : ''}`}
+                  >
                     <div className="surface-card-inner overflow-hidden bg-muted/40 aspect-[16/9]">
                       <img
                         src={shot.src}
