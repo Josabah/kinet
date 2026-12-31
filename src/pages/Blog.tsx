@@ -32,7 +32,7 @@ const Blog = () => {
               transition={{ duration: 0.28, ease: easeOutQuint }}
               className="section-header mx-auto max-w-prose text-center"
             >
-              <h1 className="section-title text-h2 md:text-h1">Writing</h1>
+              <h1 className="section-title text-h2 md:text-h1">Writings</h1>
               <p className="section-lead mx-auto">
                 Practical notes on product, engineering, and the work of shipping reliable software.
               </p>
@@ -58,16 +58,16 @@ const Blog = () => {
                       <div className="min-w-0 px-1 py-2 sm:px-3">
                         <p className="text-xs font-medium text-muted-foreground tabular-nums mb-3">
                           <time dateTime={featured.date}>{formatPostDate(featured.date)}</time>
-                          <span className="mx-2 text-heading/20">/</span>
+                          <span className="mx-2 text-heading/25" aria-hidden="true">·</span>
                           {formatReadingTime(featured.readingMinutes)}
                         </p>
-                        <h2 className="font-display text-h4 md:text-h3 font-bold text-heading text-balance mb-3 group-hover:text-heading/75 transition-colors">
+                        <h2 className="font-display text-h4 md:text-h3 font-bold text-heading text-balance mb-3 group-hover:text-primary transition-colors duration-150">
                           {featured.title}
                         </h2>
                         <p className="text-body text-muted-foreground leading-relaxed max-w-[54ch]">
                           {featured.description}
                         </p>
-                        <span className="mt-5 inline-flex text-sm font-semibold text-heading underline decoration-heading/25 underline-offset-[0.24em] group-hover:decoration-heading transition-colors">
+                        <span className="mt-5 inline-flex text-sm font-semibold text-primary transition-colors duration-150 group-hover:text-[#E55100]">
                           Read essay
                         </span>
                       </div>

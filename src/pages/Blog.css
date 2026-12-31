@@ -13,7 +13,7 @@
 
 .blog-prose {
   font-size: 1.0625rem;
-  line-height: 1.7;
+  line-height: 1.75;
   color: rgb(var(--foreground));
 }
 
@@ -23,28 +23,30 @@
 
 .blog-prose > h2,
 .blog-prose > h3 {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
   color: rgb(var(--heading));
   text-wrap: balance;
 }
 
 .blog-prose > h2 {
-  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.9375rem);
-  line-height: 1.25;
-  letter-spacing: -0.015em;
-  margin-top: 2.75rem;
-  margin-bottom: 0.85rem;
+  font-size: clamp(1.5rem, 1.2rem + 0.9vw, 1.875rem);
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+  margin-top: 3rem;
+  margin-bottom: 0.9rem;
 }
 
 .blog-prose > h3 {
-  font-size: clamp(1.2rem, 1.1rem + 0.4vw, 1.375rem);
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  margin-top: 2.1rem;
+  font-size: clamp(1.2rem, 1.1rem + 0.35vw, 1.375rem);
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  margin-top: 2.25rem;
   margin-bottom: 0.7rem;
 }
 
 .blog-prose > p {
-  margin-block: 0 1.25rem;
+  margin-block: 0 1.35rem;
 }
 
 .blog-prose > p + p {
@@ -53,14 +55,17 @@
 
 .blog-prose a {
   color: rgb(var(--heading));
+  font-weight: 500;
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.18em;
-  text-decoration-color: rgb(var(--heading) / 0.28);
+  text-underline-offset: 0.22em;
+  text-decoration-color: rgb(var(--heading) / 0.26);
+  transition: color 150ms ease, text-decoration-color 150ms ease;
 }
 
 .blog-prose a:hover {
-  text-decoration-color: rgb(var(--heading));
+  color: rgb(var(--primary));
+  text-decoration-color: rgb(var(--primary));
 }
 
 .blog-prose ul,
@@ -78,12 +83,15 @@
 }
 
 .blog-prose blockquote {
-  margin-block: 1.75rem 2rem;
-  padding: 0.15rem 0 0.15rem 1.15rem;
-  border-left: 2px solid rgb(var(--heading));
+  margin-block: 2rem 2.25rem;
+  padding: 0.25rem 0 0.25rem 1.35rem;
+  border-left: 2px solid rgb(var(--primary) / 0.65);
   color: rgb(var(--heading));
-  font-size: 1.125rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 500;
   line-height: 1.55;
+  letter-spacing: -0.01em;
 }
 
 .blog-prose blockquote p:last-child {
@@ -93,22 +101,23 @@
 .blog-prose hr {
   border: 0;
   height: 1px;
-  margin-block: 2.5rem;
-  background: rgb(var(--border));
+  margin-block: 2.75rem;
+  background: rgb(var(--heading) / 0.08);
 }
 
 .blog-prose code {
   font-family: "JetBrains Mono", monospace;
-  font-size: 0.86em;
+  font-size: 0.85em;
   background: rgb(var(--muted));
   color: rgb(var(--heading));
-  border-radius: 0.3rem;
-  padding: 0.12em 0.35em;
+  border-radius: 0.35rem;
+  padding: 0.15em 0.4em;
 }
 
 .blog-prose pre {
-  margin-block: 1.75rem 2rem;
-  padding: 1.15rem 1.2rem;
+  margin-block: 2rem 2.25rem;
+  padding: 1.25rem 1.35rem;
+  border-radius: 16px;
   background: rgb(var(--heading));
   color: rgb(253 252 249);
   overflow-x: auto;
@@ -119,19 +128,23 @@
   color: inherit;
   padding: 0;
   font-size: 0.84rem;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .blog-prose figure {
-  margin-block: 2rem 2.25rem;
+  margin-block: 2.25rem 2.5rem;
 }
 
 .blog-prose figure img {
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid rgb(var(--border));
+  border-radius: 16px;
   background: rgb(var(--muted) / 0.45);
+  box-shadow:
+    0 1px 2px oklch(21% 0.034 263 / 0.05),
+    0 12px 28px -12px oklch(21% 0.034 263 / 0.10),
+    0 0 0 1px oklch(21% 0.034 263 / 0.06);
 }
 
 .blog-prose figcaption {

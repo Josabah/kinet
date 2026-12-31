@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { motion, useInView } from 'framer-motion';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Calendar, Check, Loader2, Mail, X } from 'lucide-react';
 import { siWhatsapp } from 'simple-icons';
 import { useLocation } from 'react-router-dom';
@@ -50,7 +50,21 @@ const validateEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email
 const Contact = () => {
   const ref = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
+  const rimBeamRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, amount: 0.1 });
+  const prefersReducedMotion = useReducedMotion();
+
+  const handleRimPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (prefersReducedMotion || e.pointerType !== 'mouse' || !rimBeamRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+    rimBeamRef.current.style.setProperty('--cx', `${x}px`);
+    rimBeamRef.current.style.opacity = '1';
+  };
+
+  const handleRimPointerLeave = () => {
+    if (rimBeamRef.current) rimBeamRef.current.style.opacity = '0';
+  };
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [formData, setFormData] = useState<FormData>(INITIAL_FORM_DATA);
@@ -158,42 +172,50 @@ const Contact = () => {
     <section
       ref={sectionRef}
       id="contact"
-      className="ink-grain navy-atmosphere-contact relative z-20 -mt-7 sm:-mt-10 rounded-t-[28px] sm:rounded-t-[40px] overflow-hidden shadow-[0_-24px_60px_-24px_rgba(3,8,18,0.28)] pt-20 pb-16 sm:pt-24 sm:pb-24 md:pt-28 md:pb-24 scroll-mt-16"
+      onPointerMove={handleRimPointerMove}
+      onPointerLeave={handleRimPointerLeave}
+      className="ink-grain navy-atmosphere-contact relative z-20 -mt-7 sm:-mt-10 rounded-t-[28px] sm:rounded-t-[40px] overflow-hidden shadow-[0_-24px_60px_-24px_rgba(3,8,18,0.28)] pt-20 pb-14 sm:pt-24 sm:pb-16 md:pt-28 md:pb-20 scroll-mt-16"
     >
-      {/* Subtle hairline zenith rim matching the opening hero canvas */}
+      {/* Subtle hairline zenith rim matching the opening hero canvas, brightening toward cursor */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px overflow-hidden"
         style={{
           background:
             'linear-gradient(90deg, transparent 14%, rgba(147, 197, 253, 0.22) 50%, transparent 86%)',
         }}
-      />
+      >
+        <div
+          ref={rimBeamRef}
+          className="absolute inset-0 opacity-0 transition-opacity duration-300 ease-out"
+          style={{
+            background:
+              'radial-gradient(320px 8px at var(--cx, 50%) 50%, rgba(255, 255, 255, 0.65) 0%, rgba(147, 197, 253, 0.45) 36%, transparent 100%)',
+          }}
+        />
+      </div>
       <div ref={ref} className="container mx-auto px-6 relative z-10 max-w-6xl">
         <motion.header
-          initial={{ opacity: 0, y: 10 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
           animate={isInView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.28, ease: easeOutQuint }}
           className="section-header mx-auto max-w-2xl text-center"
         >
           <h2 className="section-title text-h3 sm:text-h2 text-[#F8F9FA]">Ready to build?</h2>
-          <p className="section-lead mx-auto max-w-[56ch] text-[#CBD5E1] leading-[1.6]">
+          <p className="section-lead mx-auto max-w-[54ch] text-[#CBD5E1] leading-[1.6] text-balance">
             You hand us the vision. You get back software you can rely on, and the freedom to focus on sales and growth.
           </p>
         </motion.header>
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-start lg:gap-12">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-start lg:gap-8">
           {/* Left column: Fast Lane */}
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.28, delay: 0.04, ease: easeOutQuint }}
+            transition={{ duration: 0.28, delay: prefersReducedMotion ? 0 : 0.04, ease: easeOutQuint }}
             className="surface-card-dark flex flex-col p-6 md:p-8"
           >
-            <p className="font-mono text-xs font-medium uppercase tracking-[0.1em] text-slate-400">
-              Fast lane
-            </p>
-            <h3 className="mt-2 font-display text-h5 font-bold text-[#F8F9FA]">
+            <h3 className="font-display text-h5 font-bold text-[#F8F9FA] tracking-[-0.015em]">
               Talk directly with the builders
             </h3>
             <p className="mt-2.5 text-sm sm:text-body text-[#CBD5E1] leading-[1.6]">
@@ -228,22 +250,20 @@ const Contact = () => {
               </a>
             </div>
 
-            <div className="mt-7 border-t border-white/10 pt-5">
-              <a
-                href={`mailto:${CONTACT_DIRECT.email}`}
-                className="inline-flex items-center gap-2 text-sm text-slate-300 transition-colors duration-150 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
-              >
-                <Mail className="h-4 w-4 shrink-0 text-[#FF6E26]" strokeWidth={1.6} aria-hidden />
-                <span>{CONTACT_DIRECT.email}</span>
-              </a>
-            </div>
+            <a
+              href={`mailto:${CONTACT_DIRECT.email}`}
+              className="mt-7 inline-flex w-fit items-center gap-2 rounded-sm text-sm text-slate-300 transition-colors duration-150 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <Mail className="h-4 w-4 shrink-0 text-[#FF6E26]" strokeWidth={1.6} aria-hidden />
+              <span>{CONTACT_DIRECT.email}</span>
+            </a>
           </motion.div>
 
           {/* Right column: Single-step Project Brief Form */}
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.28, delay: 0.08, ease: easeOutQuint }}
+            transition={{ duration: 0.28, delay: prefersReducedMotion ? 0 : 0.08, ease: easeOutQuint }}
             className="surface-card-dark p-6 md:p-8"
           >
             {submitted ? (
@@ -260,7 +280,7 @@ const Contact = () => {
                 <button
                   type="button"
                   onClick={() => setSubmitted(false)}
-                  className="mt-6 inline-flex min-h-11 items-center text-body font-semibold text-[#FF6E26] underline decoration-[#FF6E26]/40 underline-offset-[0.26em] transition-colors duration-150 hover:text-[#FF8547] hover:decoration-[#FF8547]"
+                  className="mt-6 inline-flex min-h-11 items-center text-body font-semibold text-[#FF6E26] transition-colors duration-150 hover:text-[#FF8547]"
                 >
                   Send another brief
                 </button>
@@ -268,10 +288,10 @@ const Contact = () => {
             ) : (
               <form onSubmit={handleSubmit} noValidate className="space-y-6">
                 <div>
-                  <p className="font-mono text-xs font-medium uppercase tracking-[0.1em] text-slate-400">
-                    Project brief
-                  </p>
-                  <p className="mt-1 text-sm text-[#CBD5E1] leading-[1.6]">
+                  <h3 className="font-display text-h5 font-bold text-[#F8F9FA] tracking-[-0.015em]">
+                    Send a quick brief
+                  </h3>
+                  <p className="mt-1.5 text-sm text-[#CBD5E1] leading-[1.6]">
                     Share a few details and we&apos;ll reply within one business day.
                   </p>
                 </div>
@@ -311,7 +331,7 @@ const Contact = () => {
                     What are you building?
                   </legend>
                   <div
-                    className="flex flex-wrap gap-2"
+                    className="grid grid-cols-2 gap-2 sm:grid-cols-3"
                     role="radiogroup"
                     aria-label="What are you building?"
                   >
@@ -325,7 +345,7 @@ const Contact = () => {
                           aria-checked={selected}
                           onClick={() => handleChange('projectType', option.value)}
                           className={cn(
-                            'inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-all duration-150 ease-out active:scale-[0.97]',
+                            'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-2.5 py-2 text-[13px] font-medium whitespace-nowrap transition-all duration-150 ease-out active:scale-[0.97] sm:px-3 sm:text-sm',
                             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#071124]',
                             selected
                               ? 'bg-primary text-white ring-1 ring-inset ring-primary'

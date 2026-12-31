@@ -77,7 +77,7 @@ export const pageSeo = {
     path: BLOGS_PATH,
     title: 'Blogs | Kinet Solutions',
     description:
-      'Writing from Kinet Solutions on product, engineering, and the work of getting software right for founder-led companies.',
+      'Writings from Kinet Solutions on product, engineering, and the work of getting software right for founder-led companies.',
   },
   privacy: {
     path: '/privacy',

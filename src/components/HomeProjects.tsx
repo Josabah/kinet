@@ -1,8 +1,9 @@
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 import { motion, useInView, useReducedMotion } from 'framer-motion';
 import ProjectShowcaseCard from '@/components/projects/ProjectShowcaseCard';
-import { featuredHomeProjects, projects } from '@/data/projects';
+import { featuredHomeProjects } from '@/data/projects';
 
 const easeOutQuint = [0.22, 1, 0.36, 1] as const;
 
@@ -59,8 +60,13 @@ const HomeProjects = () => {
         </div>
 
         <div className="mt-10 md:mt-12 text-center">
-          <Link to="/projects" className="btn-quiet px-6 tabular-nums">
-            View all {projects.length} projects
+          <Link to="/projects" className="btn-quiet group inline-flex items-center gap-1.5 px-6">
+            View all projects
+            <ChevronRight
+              className="h-4 w-4 shrink-0 transition-transform duration-150 ease-out group-hover:translate-x-0.5"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
           </Link>
         </div>
       </div>
